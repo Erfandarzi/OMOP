@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="download%20(3).png" alt="RADIUM data model" width="820">
+  <img src="assets/radium_model.png" alt="RADIUM data model" width="360">
 </p>
 
 <h1 align="center">RADIUM</h1>
@@ -150,16 +150,9 @@ More examples:
 
 ## Workflow Position
 
-```mermaid
-flowchart LR
-    A[TPS / TMS / PACS / EHR] --> B[DICOM-RT + clinical exports]
-    B --> C[Parse, map, de-identify]
-    C --> D[RADIUM tables]
-    D --> E[Research cohorts]
-    D --> F[QA analytics]
-    D --> G[AI / ML datasets]
-    D --> H[Dose-outcome analysis]
-```
+<p align="center">
+  <img src="assets/manuscript_workflow.png" alt="RADIUM manuscript workflow figure" width="760">
+</p>
 
 Data flow is unidirectional. RADIUM harmonizes exported data for analysis; source clinical systems remain unchanged.
 
@@ -191,6 +184,7 @@ For reviewer mapping, see [`docs/reviewer_alignment.md`](docs/reviewer_alignment
 ```text
 .
 ├── DICOM.py
+├── assets/
 ├── radium_schema.sql
 ├── radium_concepts.csv
 ├── rt_occurrences.csv
