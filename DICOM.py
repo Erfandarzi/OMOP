@@ -190,6 +190,16 @@ RT_FEATURE_COLUMNS = [
 ]
 
 
+CONCEPT_COLUMNS = [
+    "concept_id",
+    "concept_name",
+    "domain_id",
+    "vocabulary_id",
+    "concept_class_id",
+    "standard_concept",
+]
+
+
 @dataclass(frozen=True)
 class ExtractionContext:
     source_file: str
@@ -777,10 +787,54 @@ def write_outputs(
     occurrences_df: pd.DataFrame,
     features_df: pd.DataFrame,
     output_dir: Path,
+    *,
+    include_concepts: bool = False,
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     occurrences_df.to_csv(output_dir / "rt_occurrences.csv", index=False)
     features_df.to_csv(output_dir / "rt_features.csv", index=False)
+    if include_concepts:
+        concept_vocabulary_dataframe().to_csv(output_dir / "radium_concepts.csv", index=False)
+
+
+def concept_domain(concept_name: str) -> str:
+    if concept_name in {"RTPLAN", "RTDOSE", "RTSTRUCT", "RTIMAGE", "CT", "MR", "RTRECORD", "REG", "SR", "XA", "OT", "UNKNOWN_MODALITY"}:
+        return "Radiotherapy occurrence"
+    if concept_name in {"GY", "CGY", "MM", "CM3", "FRACTION", "DEGREE", "MU", "KVP"}:
+        return "Unit"
+    if concept_name.startswith("DVH") or concept_name.startswith("DOSE") or concept_name == "REFERENCED_ROI_NUMBER":
+        return "Radiotherapy dose"
+    if concept_name.startswith("ROI") or concept_name.startswith("STRUCTURE"):
+        return "Radiotherapy structure"
+    if concept_name.startswith("PLAN") or concept_name.startswith("BEAM") or concept_name.startswith("CONTROL_POINT") or concept_name.startswith("FRACTION"):
+        return "Radiotherapy plan"
+    if concept_name in {
+        "PRESCRIPTION_DESCRIPTION",
+        "NUMBER_OF_FRACTIONS_PLANNED",
+        "NUMBER_OF_BEAMS",
+        "NUMBER_OF_BRACHY_APPLICATION_SETUPS",
+        "TREATMENT_MACHINE",
+        "PRIMARY_DOSIMETER_UNIT",
+    }:
+        return "Radiotherapy plan"
+    if concept_name.startswith("IMAGE") or concept_name in {"PATIENT_POSITION", "GANTRY_ANGLE", "SAD", "SID"}:
+        return "Radiotherapy image"
+    return "DICOM metadata"
+
+
+def concept_vocabulary_dataframe() -> pd.DataFrame:
+    rows = [
+        {
+            "concept_id": concept_id,
+            "concept_name": concept_name,
+            "domain_id": concept_domain(concept_name),
+            "vocabulary_id": "RADIUM",
+            "concept_class_id": "Local extension",
+            "standard_concept": "S",
+        }
+        for concept_name, concept_id in sorted(CONCEPT_IDS.items(), key=lambda item: item[1])
+    ]
+    return pd.DataFrame(rows, columns=CONCEPT_COLUMNS)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -821,6 +875,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print debug information for unreadable files.",
     )
+    parser.add_argument(
+        "--write-concepts",
+        action="store_true",
+        help="Also write radium_concepts.csv with the local reference vocabulary.",
+    )
     return parser
 
 
@@ -839,7 +898,7 @@ def main() -> None:
         include_unknown=not args.exclude_unknown,
         hash_salt=args.hash_salt,
     )
-    write_outputs(occurrences_df, features_df, args.output_dir)
+    write_outputs(occurrences_df, features_df, args.output_dir, include_concepts=args.write_concepts)
 
     LOGGER.info("Wrote %s rt_occurrence rows", len(occurrences_df))
     LOGGER.info("Wrote %s rt_feature rows", len(features_df))
