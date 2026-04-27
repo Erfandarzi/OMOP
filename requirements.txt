@@ -1,0 +1,2 @@
+pydicom>=2.4
+pandas>=2.0

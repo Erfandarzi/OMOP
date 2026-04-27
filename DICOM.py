@@ -1,423 +1,854 @@
-import pydicom
-import os
-import pandas as pd
-from zipfile import ZipFile
+"""RADIUM DICOM-RT extraction reference implementation.
+
+This script maps exported DICOM and DICOM-RT objects into two flat tables that
+mirror the RADIUM manuscript:
+
+* rt_occurrence: one row per radiotherapy-related DICOM object or event
+* rt_feature: extracted object attributes linked to each occurrence
+
+The implementation is intentionally conservative. It preserves source values,
+uses local placeholder concept IDs, and emits CSV files suitable for inspection
+or loading into a relational database. It is a reference implementation, not a
+production clinical ETL system.
+"""
+
+from __future__ import annotations
+
+import argparse
 import hashlib
-from prettytable import PrettyTable
+import logging
+import warnings
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Iterable
+from zipfile import ZipFile
 
-# Define OMOP concept IDs (these would normally come from a standardized vocabulary)
-CONCEPT_IDS = {
-    'RTPLAN': 1000,
-    'RTDOSE': 1001,
-    'RTSTRUCT': 1002,
-    'RTIMAGE': 1003,
-    'CT': 1004,
-    'MR': 1005,
-    'BEAM': 1006,
-    'DOSE': 1007,
-    'STRUCTURE': 1008,
-    'GY': 1009,
-    'MM': 1010,
+import pandas as pd
+
+warnings.filterwarnings(
+    "ignore",
+    message="A download failure occurred while attempting to retrieve.*",
+    category=UserWarning,
+    module="pydicom.data.data_manager",
+)
+
+import pydicom
+
+
+LOGGER = logging.getLogger("radium")
+
+
+CONCEPT_IDS: dict[str, int] = {
+    # DICOM modalities and occurrence classes
+    "RTPLAN": 1000,
+    "RTDOSE": 1001,
+    "RTSTRUCT": 1002,
+    "RTIMAGE": 1003,
+    "CT": 1004,
+    "MR": 1005,
+    "RTRECORD": 1006,
+    "REG": 1007,
+    "SR": 1008,
+    "XA": 1009,
+    "OT": 1010,
+    "UNKNOWN_MODALITY": 1011,
+    # Units and general concepts
+    "GY": 1100,
+    "CGY": 1101,
+    "MM": 1102,
+    "CM3": 1103,
+    "FRACTION": 1104,
+    "DEGREE": 1105,
+    "MU": 1106,
+    "KVP": 1107,
+    # RT Plan
+    "PLAN_LABEL": 1200,
+    "PLAN_NAME": 1201,
+    "PLAN_DESCRIPTION": 1202,
+    "PLAN_DATE": 1203,
+    "PLAN_TIME": 1204,
+    "PLAN_INTENT": 1205,
+    "PLAN_GEOMETRY": 1206,
+    "PRESCRIPTION_DESCRIPTION": 1207,
+    "NUMBER_OF_FRACTIONS_PLANNED": 1208,
+    "FRACTION_GROUP_NUMBER": 1209,
+    "NUMBER_OF_BEAMS": 1210,
+    "NUMBER_OF_BRACHY_APPLICATION_SETUPS": 1211,
+    "BEAM_NUMBER": 1212,
+    "BEAM_NAME": 1213,
+    "BEAM_DESCRIPTION": 1214,
+    "RADIATION_TYPE": 1215,
+    "BEAM_TYPE": 1216,
+    "TREATMENT_MACHINE": 1217,
+    "PRIMARY_DOSIMETER_UNIT": 1218,
+    "BEAM_MU": 1219,
+    "NUMBER_OF_CONTROL_POINTS": 1220,
+    "CONTROL_POINT_GANTRY_ANGLE": 1221,
+    "CONTROL_POINT_COLLIMATOR_ANGLE": 1222,
+    "CONTROL_POINT_COUCH_ANGLE": 1223,
+    # RT Dose
+    "DOSE_TYPE": 1300,
+    "DOSE_SUMMATION_TYPE": 1301,
+    "DOSE_GRID_SCALING": 1302,
+    "DOSE_UNITS": 1303,
+    "GRID_FRAME_OFFSET_VECTOR_LENGTH": 1304,
+    "DVH_TYPE": 1305,
+    "DVH_DOSE_UNITS": 1306,
+    "DVH_VOLUME_UNITS": 1307,
+    "DVH_MINIMUM_DOSE": 1308,
+    "DVH_MAXIMUM_DOSE": 1309,
+    "DVH_MEAN_DOSE": 1310,
+    "REFERENCED_ROI_NUMBER": 1311,
+    # RT Structure Set
+    "STRUCTURE_SET_LABEL": 1400,
+    "STRUCTURE_SET_NAME": 1401,
+    "STRUCTURE_SET_DESCRIPTION": 1402,
+    "STRUCTURE_SET_DATE": 1403,
+    "STRUCTURE_SET_TIME": 1404,
+    "ROI_NUMBER": 1405,
+    "ROI_NAME": 1406,
+    "ROI_DESCRIPTION": 1407,
+    "ROI_GENERATION_ALGORITHM": 1408,
+    "ROI_INTERPRETED_TYPE": 1409,
+    "ROI_OBSERVATION_LABEL": 1410,
+    "ROI_CONTOUR_COUNT": 1411,
+    "ROI_CONTOUR_POINT_COUNT": 1412,
+    "ROI_DISPLAY_COLOR": 1413,
+    # Image and geometry
+    "IMAGE_TYPE": 1500,
+    "PIXEL_SPACING": 1501,
+    "SLICE_THICKNESS": 1502,
+    "IMAGE_POSITION_PATIENT": 1503,
+    "IMAGE_ORIENTATION_PATIENT": 1504,
+    "PATIENT_POSITION": 1505,
+    "RT_IMAGE_PLANE": 1506,
+    "RT_IMAGE_POSITION": 1507,
+    "IMAGE_PLANE_PIXEL_SPACING": 1508,
+    "GANTRY_ANGLE": 1509,
+    "PATIENT_SUPPORT_ANGLE": 1510,
+    "TABLE_TOP_VERTICAL_POSITION": 1511,
+    "TABLE_TOP_LONGITUDINAL_POSITION": 1512,
+    "TABLE_TOP_LATERAL_POSITION": 1513,
+    "TABLE_TOP_PITCH_ANGLE": 1514,
+    "TABLE_TOP_ROLL_ANGLE": 1515,
+    "SAD": 1516,
+    "SID": 1517,
+    # Patient, study, series, equipment metadata
+    "PATIENT_SEX": 1600,
+    "PATIENT_AGE": 1601,
+    "PATIENT_SIZE": 1602,
+    "PATIENT_WEIGHT": 1603,
+    "STUDY_INSTANCE_UID": 1604,
+    "STUDY_DATE": 1605,
+    "STUDY_TIME": 1606,
+    "STUDY_DESCRIPTION": 1607,
+    "SERIES_INSTANCE_UID": 1608,
+    "SERIES_NUMBER": 1609,
+    "SERIES_DESCRIPTION": 1610,
+    "MANUFACTURER": 1611,
+    "MANUFACTURER_MODEL_NAME": 1612,
+    "SOFTWARE_VERSIONS": 1613,
+    "INSTITUTION_NAME": 1614,
+    "INSTITUTIONAL_DEPARTMENT_NAME": 1615,
+    "REFERRING_PHYSICIAN_NAME": 1616,
+    "OPERATORS_NAME": 1617,
+    "APPROVAL_STATUS": 1618,
+    "REVIEW_DATE": 1619,
+    "REVIEW_TIME": 1620,
+    "REVIEWER_NAME": 1621,
 }
 
-CONCEPT_IDS = {
-    # Modalities
-    'RTPLAN': 1000,
-    'RTDOSE': 1001,
-    'RTSTRUCT': 1002,
-    'RTIMAGE': 1003,
-    'CT': 1004,
-    'MR': 1005,
 
-    # General concepts
-    'BEAM': 1006,
-    'DOSE': 1007,
-    'STRUCTURE': 1008,
-    'GY': 1009,
-    'MM': 1010,
-    'FRACTION': 1011,
+RT_OCCURRENCE_COLUMNS = [
+    "rt_occurrence_id",
+    "person_id",
+    "visit_occurrence_id",
+    "rt_concept_id",
+    "rt_start_datetime",
+    "rt_end_datetime",
+    "rt_type_concept_id",
+    "rt_source_value",
+    "source_file",
+]
 
-    # RT Plan specific
-    'PLAN_LABEL': 1012,
-    'PLAN_NAME': 1013,
-    'PLAN_DESCRIPTION': 1014,
-    'PLAN_DATE': 1015,
-    'PLAN_TIME': 1016,
-    'PLAN_INTENT': 1017,
-    'PLAN_GEOMETRY': 1018,
-    'PRESCRIPTION_DESCRIPTION': 1019,
-    'NUMBER_OF_FRACTIONS_PLANNED': 1020,
 
-    # Dose specific
-    'DOSE_TYPE': 1021,
-    'DOSE_SUMMARY_TYPE': 1022,
-    'DOSE_GRID_SCALING': 1023,
-    'DOSE_UNITS': 1024,
+RT_FEATURE_COLUMNS = [
+    "rt_feature_id",
+    "rt_occurrence_id",
+    "feature_concept_id",
+    "feature_concept_name",
+    "value_as_string",
+    "value_as_number",
+    "value_as_concept_id",
+    "unit_concept_id",
+    "feature_date",
+    "feature_datetime",
+    "feature_type_concept_id",
+    "rt_source_value",
+    "source_file",
+]
 
-    # Structure Set specific
-    'STRUCTURE_SET_LABEL': 1025,
-    'STRUCTURE_SET_NAME': 1026,
-    'STRUCTURE_SET_DESCRIPTION': 1027,
-    'STRUCTURE_SET_DATE': 1028,
-    'STRUCTURE_SET_TIME': 1029,
-    'ROI_NAME': 1030,
-    'ROI_DESCRIPTION': 1031,
-    'ROI_VOLUME': 1032,
 
-    # Treatment specific
-    'TREATMENT_MACHINE': 1033,
-    'TREATMENT_DATE': 1034,
-    'TREATMENT_TIME': 1035,
-    'CURRENT_TREATMENT_STATUS': 1036,
-    'TREATMENT_POSITION': 1037,
+@dataclass(frozen=True)
+class ExtractionContext:
+    source_file: str
+    hash_salt: str = "radium"
 
-    # Image specific
-    'IMAGE_TYPE': 1038,
-    'PIXEL_SPACING': 1039,
-    'SLICE_THICKNESS': 1040,
-    'IMAGE_POSITION_PATIENT': 1041,
-    'IMAGE_ORIENTATION_PATIENT': 1042,
-    'PATIENT_POSITION': 1043,
-    'RT_IMAGE_PLANE': 1044,
-    'RT_IMAGE_POSITION': 1045,
-    'IMAGE_PLANE_PIXEL_SPACING': 1046,
 
-    # Machine and setup specific
-    'GANTRY_ANGLE': 1047,
-    'PATIENT_SUPPORT_ANGLE': 1048,
-    'TABLE_TOP_VERTICAL_POSITION': 1049,
-    'TABLE_TOP_LONGITUDINAL_POSITION': 1050,
-    'TABLE_TOP_LATERAL_POSITION': 1051,
-    'TABLE_TOP_PITCH_ANGLE': 1052,
-    'TABLE_TOP_ROLL_ANGLE': 1053,
-    'SAD': 1054,  # Source to Axis Distance
-    'SID': 1055,  # Source to Image Distance
+def stable_id(*parts: Any, salt: str = "radium") -> int:
+    """Generate a stable positive integer ID from source identifiers."""
+    payload = "|".join("" if part is None else str(part) for part in parts)
+    digest = hashlib.sha256(f"{salt}|{payload}".encode("utf-8")).hexdigest()
+    return int(digest[:15], 16)
 
-    # Beam specific
-    'BEAM_NUMBER': 1056,
-    'BEAM_NAME': 1057,
-    'BEAM_DESCRIPTION': 1058,
-    'RADIATION_TYPE': 1059,
-    'BEAM_TYPE': 1060,
-    'BEAM_DOSE': 1061,
-    'BEAM_MU': 1062,
-    'NUMBER_OF_CONTROL_POINTS': 1063,
 
-    # DVH specific
-    'DVH_TYPE': 1064,
-    'DVH_DOSE_UNITS': 1065,
-    'DVH_VOLUME_UNITS': 1066,
-    'DVH_MINIMUM_DOSE': 1067,
-    'DVH_MAXIMUM_DOSE': 1068,
-    'DVH_MEAN_DOSE': 1069,
+def stringify(value: Any) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, bytes):
+        return value.decode(errors="replace")
+    if isinstance(value, (list, tuple)):
+        return "[" + ", ".join(stringify(item) or "" for item in value) + "]"
+    if hasattr(value, "__iter__") and not isinstance(value, (str, dict)):
+        try:
+            return "[" + ", ".join(stringify(item) or "" for item in list(value)) + "]"
+        except TypeError:
+            pass
+    return str(value)
 
-    # Patient specific
-    'PATIENT_NAME': 1070,
-    'PATIENT_ID': 1071,
-    'PATIENT_BIRTH_DATE': 1072,
-    'PATIENT_SEX': 1073,
-    'PATIENT_AGE': 1074,
-    'PATIENT_SIZE': 1075,
-    'PATIENT_WEIGHT': 1076,
 
-    # Study specific
-    'STUDY_INSTANCE_UID': 1077,
-    'STUDY_DATE': 1078,
-    'STUDY_TIME': 1079,
-    'STUDY_DESCRIPTION': 1080,
+def numeric_value(value: Any) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, (list, tuple)):
+        return numeric_value(value[0]) if value else None
+    if hasattr(value, "__iter__") and not isinstance(value, (str, bytes, dict)):
+        try:
+            values = list(value)
+            return numeric_value(values[0]) if values else None
+        except TypeError:
+            pass
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
-    # Series specific
-    'SERIES_INSTANCE_UID': 1081,
-    'SERIES_NUMBER': 1082,
-    'SERIES_DESCRIPTION': 1083,
 
-    # Equipment specific
-    'MANUFACTURER': 1084,
-    'MANUFACTURER_MODEL_NAME': 1085,
-    'SOFTWARE_VERSIONS': 1086,
+def get_value(ds: pydicom.Dataset, keyword: str, default: Any = None) -> Any:
+    return getattr(ds, keyword, default)
 
-    # Institution specific
-    'INSTITUTION_NAME': 1087,
-    'INSTITUTIONAL_DEPARTMENT_NAME': 1088,
 
-    # Physician specific
-    'REFERRING_PHYSICIAN_NAME': 1089,
-    'OPERATORS_NAME': 1090,
+def dicom_datetime(ds: pydicom.Dataset) -> str | None:
+    date = get_value(ds, "StudyDate") or get_value(ds, "SeriesDate") or get_value(ds, "ContentDate")
+    time = get_value(ds, "StudyTime") or get_value(ds, "SeriesTime") or get_value(ds, "ContentTime")
+    if not date:
+        return None
+    return f"{date}{time or ''}"
 
-    # Approval status
-    'APPROVAL_STATUS': 1091,
-    'REVIEW_DATE': 1092,
-    'REVIEW_TIME': 1093,
-    'REVIEWER_NAME': 1094,
-}
 
-def read_dicom_file(file_path):
-    if file_path.endswith('.zip'):
-        with ZipFile(file_path, 'r') as zip_file:
-            file_name = zip_file.namelist()[0]  # Assume single file in zip
-            with zip_file.open(file_name) as dicom_file:
-                return pydicom.dcmread(dicom_file)
-    else:
-        return pydicom.dcmread(file_path)
+def dicom_date(ds: pydicom.Dataset) -> str | None:
+    return get_value(ds, "StudyDate") or get_value(ds, "SeriesDate") or get_value(ds, "ContentDate")
 
-def generate_id(input_string):
-    return int(hashlib.md5(input_string.encode()).hexdigest(), 16) % (10 ** 8)
 
-def extract_rt_occurrence(dicom_data):
+def read_dicom_file(path: Path, *, stop_before_pixels: bool = True) -> pydicom.Dataset:
+    if path.suffix.lower() == ".zip":
+        with ZipFile(path, "r") as archive:
+            for member in archive.namelist():
+                if member.endswith("/"):
+                    continue
+                with archive.open(member) as dicom_file:
+                    return pydicom.dcmread(
+                        dicom_file,
+                        force=True,
+                        stop_before_pixels=stop_before_pixels,
+                    )
+        raise ValueError(f"No file entries found in archive: {path}")
+
+    return pydicom.dcmread(path, force=True, stop_before_pixels=stop_before_pixels)
+
+
+def iter_candidate_files(input_dir: Path, *, recursive: bool) -> Iterable[Path]:
+    paths = input_dir.rglob("*") if recursive else input_dir.iterdir()
+    for path in paths:
+        if not path.is_file():
+            continue
+        suffix = path.suffix.lower()
+        if suffix in {"", ".dcm", ".dicom", ".ima", ".zip"}:
+            yield path
+
+
+def occurrence_from_dataset(ds: pydicom.Dataset, context: ExtractionContext) -> dict[str, Any]:
+    sop_instance_uid = get_value(ds, "SOPInstanceUID", context.source_file)
+    patient_id = get_value(ds, "PatientID", "unknown_patient")
+    visit_key = (
+        patient_id,
+        get_value(ds, "StudyInstanceUID"),
+        get_value(ds, "StudyDate"),
+    )
+    modality = get_value(ds, "Modality", "UNKNOWN_MODALITY")
+
     return {
-        'rt_occurrence_id': generate_id(dicom_data.SOPInstanceUID),
-        'person_id': generate_id(dicom_data.PatientID),
-        'visit_occurrence_id': generate_id(f"{dicom_data.PatientID}_{dicom_data.StudyDate}"),
-        'rt_concept_id': CONCEPT_IDS.get(dicom_data.Modality, 0),
-        'rt_start_datetime': f"{dicom_data.StudyDate}{getattr(dicom_data, 'StudyTime', '')}",
-        'rt_end_datetime': f"{dicom_data.StudyDate}{getattr(dicom_data, 'StudyTime', '')}",
-        'rt_type_concept_id': 0,  # This would come from a standardized vocabulary
-        'rt_source_value': dicom_data.Modality,
+        "rt_occurrence_id": stable_id(sop_instance_uid, salt=context.hash_salt),
+        "person_id": stable_id(patient_id, salt=context.hash_salt),
+        "visit_occurrence_id": stable_id(*visit_key, salt=context.hash_salt),
+        "rt_concept_id": CONCEPT_IDS.get(modality, CONCEPT_IDS["UNKNOWN_MODALITY"]),
+        "rt_start_datetime": dicom_datetime(ds),
+        "rt_end_datetime": dicom_datetime(ds),
+        "rt_type_concept_id": 0,
+        "rt_source_value": modality,
+        "source_file": context.source_file,
     }
 
-def extract_rt_plan(dicom_data):
-    features = []
-    
-    # List of attributes to extract from RT Plan
-    rt_plan_attributes = [
-        ('RTPlanLabel', 'PLAN_LABEL'),
-        ('RTPlanName', 'PLAN_NAME'),
-        ('RTPlanDescription', 'PLAN_DESCRIPTION'),
-        ('RTPlanDate', 'PLAN_DATE'),
-        ('RTPlanTime', 'PLAN_TIME'),
-        ('PlanIntent', 'PLAN_INTENT'),
-        ('RTPlanGeometry', 'PLAN_GEOMETRY'),
-        ('PrescriptionDescription', 'PRESCRIPTION_DESCRIPTION'),
-        ('NumberOfFractionsPlanned', 'NUMBER_OF_FRACTIONS_PLANNED'),
-    ]
-    
-    for dicom_attr, concept_name in rt_plan_attributes:
-        if hasattr(dicom_data, dicom_attr):
-            value = getattr(dicom_data, dicom_attr)
-            features.append({
-                'rt_feature_id': generate_id(f"{dicom_data.SOPInstanceUID}_{concept_name}"),
-                'rt_occurrence_id': generate_id(dicom_data.SOPInstanceUID),
-                'feature_concept_id': CONCEPT_IDS[concept_name],
-                'value_as_string': str(value),
-                'value_as_number': value if isinstance(value, (int, float)) else None,
-                'feature_date': dicom_data.StudyDate,
-                'feature_datetime': f"{dicom_data.StudyDate}{getattr(dicom_data, 'StudyTime', '')}",
-            })
-    
+
+def feature_row(
+    ds: pydicom.Dataset,
+    context: ExtractionContext,
+    concept_name: str,
+    value: Any,
+    *,
+    occurrence_id: int,
+    row_key: Any = None,
+    unit_concept_name: str | None = None,
+    value_as_concept_id: int | None = None,
+    source_value: str | None = None,
+) -> dict[str, Any]:
+    concept_id = CONCEPT_IDS[concept_name]
+    unit_concept_id = CONCEPT_IDS.get(unit_concept_name) if unit_concept_name else None
+    return {
+        "rt_feature_id": stable_id(
+            occurrence_id,
+            concept_name,
+            row_key if row_key is not None else stringify(value),
+            salt=context.hash_salt,
+        ),
+        "rt_occurrence_id": occurrence_id,
+        "feature_concept_id": concept_id,
+        "feature_concept_name": concept_name,
+        "value_as_string": stringify(value),
+        "value_as_number": numeric_value(value),
+        "value_as_concept_id": value_as_concept_id,
+        "unit_concept_id": unit_concept_id,
+        "feature_date": dicom_date(ds),
+        "feature_datetime": dicom_datetime(ds),
+        "feature_type_concept_id": 0,
+        "rt_source_value": source_value,
+        "source_file": context.source_file,
+    }
+
+
+def add_dataset_attributes(
+    features: list[dict[str, Any]],
+    ds: pydicom.Dataset,
+    context: ExtractionContext,
+    occurrence_id: int,
+    attributes: Iterable[tuple[str, str, str | None]],
+) -> None:
+    for keyword, concept_name, unit in attributes:
+        if hasattr(ds, keyword):
+            features.append(
+                feature_row(
+                    ds,
+                    context,
+                    concept_name,
+                    get_value(ds, keyword),
+                    occurrence_id=occurrence_id,
+                    row_key=keyword,
+                    unit_concept_name=unit,
+                    source_value=keyword,
+                )
+            )
+
+
+def extract_common_metadata(
+    ds: pydicom.Dataset,
+    context: ExtractionContext,
+    occurrence_id: int,
+) -> list[dict[str, Any]]:
+    features: list[dict[str, Any]] = []
+    add_dataset_attributes(
+        features,
+        ds,
+        context,
+        occurrence_id,
+        [
+            ("PatientSex", "PATIENT_SEX", None),
+            ("PatientAge", "PATIENT_AGE", None),
+            ("PatientSize", "PATIENT_SIZE", None),
+            ("PatientWeight", "PATIENT_WEIGHT", None),
+            ("StudyInstanceUID", "STUDY_INSTANCE_UID", None),
+            ("StudyDate", "STUDY_DATE", None),
+            ("StudyTime", "STUDY_TIME", None),
+            ("StudyDescription", "STUDY_DESCRIPTION", None),
+            ("SeriesInstanceUID", "SERIES_INSTANCE_UID", None),
+            ("SeriesNumber", "SERIES_NUMBER", None),
+            ("SeriesDescription", "SERIES_DESCRIPTION", None),
+            ("Manufacturer", "MANUFACTURER", None),
+            ("ManufacturerModelName", "MANUFACTURER_MODEL_NAME", None),
+            ("SoftwareVersions", "SOFTWARE_VERSIONS", None),
+            ("InstitutionName", "INSTITUTION_NAME", None),
+            ("InstitutionalDepartmentName", "INSTITUTIONAL_DEPARTMENT_NAME", None),
+            ("ReferringPhysicianName", "REFERRING_PHYSICIAN_NAME", None),
+            ("OperatorsName", "OPERATORS_NAME", None),
+            ("ApprovalStatus", "APPROVAL_STATUS", None),
+            ("ReviewDate", "REVIEW_DATE", None),
+            ("ReviewTime", "REVIEW_TIME", None),
+            ("ReviewerName", "REVIEWER_NAME", None),
+        ],
+    )
     return features
 
-def extract_rt_dose(dicom_data):
-    return [{
-        'rt_feature_id': generate_id(dicom_data.SOPInstanceUID),
-        'rt_occurrence_id': generate_id(dicom_data.SOPInstanceUID),
-        'feature_concept_id': CONCEPT_IDS['DOSE'],
-        'value_as_number': getattr(dicom_data, 'DoseGridScaling', None),
-        'value_as_string': f"Dose Units: {getattr(dicom_data, 'DoseUnits', 'Unknown')}",
-        'value_as_concept_id': 0,  # This would come from a standardized vocabulary
-        'unit_concept_id': CONCEPT_IDS['GY'],
-        'feature_date': dicom_data.StudyDate,
-        'feature_datetime': f"{dicom_data.StudyDate}{getattr(dicom_data, 'StudyTime', '')}",
-        'feature_type_concept_id': 0,  # This would come from a standardized vocabulary
-    }]
 
-def extract_rt_struct(dicom_data):
-    features = []
-    
-    # Extract Structure Set information
-    struct_set_attributes = [
-        ('StructureSetLabel', 'STRUCTURE_SET_LABEL'),
-        ('StructureSetName', 'STRUCTURE_SET_NAME'),
-        ('StructureSetDescription', 'STRUCTURE_SET_DESCRIPTION'),
-        ('StructureSetDate', 'STRUCTURE_SET_DATE'),
-        ('StructureSetTime', 'STRUCTURE_SET_TIME'),
-    ]
-    
-    for dicom_attr, concept_name in struct_set_attributes:
-        if hasattr(dicom_data, dicom_attr):
-            value = getattr(dicom_data, dicom_attr)
-            features.append({
-                'rt_feature_id': generate_id(f"{dicom_data.SOPInstanceUID}_{concept_name}"),
-                'rt_occurrence_id': generate_id(dicom_data.SOPInstanceUID),
-                'feature_concept_id': CONCEPT_IDS[concept_name],
-                'value_as_string': str(value),
-                'feature_date': dicom_data.StudyDate,
-                'feature_datetime': f"{dicom_data.StudyDate}{getattr(dicom_data, 'StudyTime', '')}",
-            })
-    
-    # Extract ROI information
-    if hasattr(dicom_data, 'StructureSetROISequence'):
-        for roi in dicom_data.StructureSetROISequence:
-            roi_number = roi.ROINumber
-            roi_name = roi.ROIName
-            roi_description = getattr(roi, 'ROIDescription', '')
-            
-            features.extend([
-                {
-                    'rt_feature_id': generate_id(f"{dicom_data.SOPInstanceUID}_ROI_{roi_number}_NAME"),
-                    'rt_occurrence_id': generate_id(dicom_data.SOPInstanceUID),
-                    'feature_concept_id': CONCEPT_IDS['ROI_NAME'],
-                    'value_as_string': roi_name,
-                    'feature_date': dicom_data.StudyDate,
-                    'feature_datetime': f"{dicom_data.StudyDate}{getattr(dicom_data, 'StudyTime', '')}",
-                },
-                {
-                    'rt_feature_id': generate_id(f"{dicom_data.SOPInstanceUID}_ROI_{roi_number}_DESCRIPTION"),
-                    'rt_occurrence_id': generate_id(dicom_data.SOPInstanceUID),
-                    'feature_concept_id': CONCEPT_IDS['ROI_DESCRIPTION'],
-                    'value_as_string': roi_description,
-                    'feature_date': dicom_data.StudyDate,
-                    'feature_datetime': f"{dicom_data.StudyDate}{getattr(dicom_data, 'StudyTime', '')}",
-                }
-            ])
-    
-    # Extract ROI Contour information (if available)
-    if hasattr(dicom_data, 'ROIContourSequence'):
-        for roi_contour in dicom_data.ROIContourSequence:
-            if hasattr(roi_contour, 'ContourSequence'):
-                roi_number = roi_contour.ReferencedROINumber
-                contour_count = len(roi_contour.ContourSequence)
-                features.append({
-                    'rt_feature_id': generate_id(f"{dicom_data.SOPInstanceUID}_ROI_{roi_number}_CONTOUR_COUNT"),
-                    'rt_occurrence_id': generate_id(dicom_data.SOPInstanceUID),
-                    'feature_concept_id': CONCEPT_IDS['ROI_VOLUME'],  # Using ROI_VOLUME as a proxy for contour information
-                    'value_as_number': contour_count,
-                    'value_as_string': f"Number of contours: {contour_count}",
-                    'feature_date': dicom_data.StudyDate,
-                    'feature_datetime': f"{dicom_data.StudyDate}{getattr(dicom_data, 'StudyTime', '')}",
-                })
-    
+def extract_rt_plan(
+    ds: pydicom.Dataset,
+    context: ExtractionContext,
+    occurrence_id: int,
+) -> list[dict[str, Any]]:
+    features: list[dict[str, Any]] = []
+    add_dataset_attributes(
+        features,
+        ds,
+        context,
+        occurrence_id,
+        [
+            ("RTPlanLabel", "PLAN_LABEL", None),
+            ("RTPlanName", "PLAN_NAME", None),
+            ("RTPlanDescription", "PLAN_DESCRIPTION", None),
+            ("RTPlanDate", "PLAN_DATE", None),
+            ("RTPlanTime", "PLAN_TIME", None),
+            ("PlanIntent", "PLAN_INTENT", None),
+            ("RTPlanGeometry", "PLAN_GEOMETRY", None),
+            ("PrescriptionDescription", "PRESCRIPTION_DESCRIPTION", None),
+        ],
+    )
+
+    for group_index, group in enumerate(get_value(ds, "FractionGroupSequence", []) or []):
+        for keyword, concept_name, unit in [
+            ("FractionGroupNumber", "FRACTION_GROUP_NUMBER", None),
+            ("NumberOfFractionsPlanned", "NUMBER_OF_FRACTIONS_PLANNED", "FRACTION"),
+            ("NumberOfBeams", "NUMBER_OF_BEAMS", None),
+            ("NumberOfBrachyApplicationSetups", "NUMBER_OF_BRACHY_APPLICATION_SETUPS", None),
+        ]:
+            if hasattr(group, keyword):
+                features.append(
+                    feature_row(
+                        ds,
+                        context,
+                        concept_name,
+                        get_value(group, keyword),
+                        occurrence_id=occurrence_id,
+                        row_key=f"FractionGroupSequence[{group_index}].{keyword}",
+                        unit_concept_name=unit,
+                        source_value=keyword,
+                    )
+                )
+
+    for beam_index, beam in enumerate(get_value(ds, "BeamSequence", []) or []):
+        beam_number = get_value(beam, "BeamNumber", beam_index + 1)
+        for keyword, concept_name, unit in [
+            ("BeamNumber", "BEAM_NUMBER", None),
+            ("BeamName", "BEAM_NAME", None),
+            ("BeamDescription", "BEAM_DESCRIPTION", None),
+            ("RadiationType", "RADIATION_TYPE", None),
+            ("BeamType", "BEAM_TYPE", None),
+            ("TreatmentMachineName", "TREATMENT_MACHINE", None),
+            ("PrimaryDosimeterUnit", "PRIMARY_DOSIMETER_UNIT", None),
+            ("FinalCumulativeMetersetWeight", "BEAM_MU", "MU"),
+            ("NumberOfControlPoints", "NUMBER_OF_CONTROL_POINTS", None),
+        ]:
+            if hasattr(beam, keyword):
+                features.append(
+                    feature_row(
+                        ds,
+                        context,
+                        concept_name,
+                        get_value(beam, keyword),
+                        occurrence_id=occurrence_id,
+                        row_key=f"BeamSequence[{beam_number}].{keyword}",
+                        unit_concept_name=unit,
+                        source_value=keyword,
+                    )
+                )
+
+        for cp_index, cp in enumerate(get_value(beam, "ControlPointSequence", []) or []):
+            for keyword, concept_name in [
+                ("GantryAngle", "CONTROL_POINT_GANTRY_ANGLE"),
+                ("BeamLimitingDeviceAngle", "CONTROL_POINT_COLLIMATOR_ANGLE"),
+                ("PatientSupportAngle", "CONTROL_POINT_COUCH_ANGLE"),
+            ]:
+                if hasattr(cp, keyword):
+                    features.append(
+                        feature_row(
+                            ds,
+                            context,
+                            concept_name,
+                            get_value(cp, keyword),
+                            occurrence_id=occurrence_id,
+                            row_key=f"BeamSequence[{beam_number}].ControlPointSequence[{cp_index}].{keyword}",
+                            unit_concept_name="DEGREE",
+                            source_value=keyword,
+                        )
+                    )
     return features
 
-def extract_rt_image(dicom_data):
-    features = []
-    
-    # Extract general image information
-    image_attributes = [
-        ('ImageType', 'IMAGE_TYPE'),
-        ('PixelSpacing', 'PIXEL_SPACING'),
-        ('SliceThickness', 'SLICE_THICKNESS'),
-        ('ImagePositionPatient', 'IMAGE_POSITION_PATIENT'),
-        ('ImageOrientationPatient', 'IMAGE_ORIENTATION_PATIENT'),
-        ('PatientPosition', 'PATIENT_POSITION'),
-        ('RTImagePlane', 'RT_IMAGE_PLANE'),
-        ('RTImagePosition', 'RT_IMAGE_POSITION'),
-        ('ImagePlanePixelSpacing', 'IMAGE_PLANE_PIXEL_SPACING'),
-    ]
-    
-    for dicom_attr, concept_name in image_attributes:
-        if hasattr(dicom_data, dicom_attr):
-            value = getattr(dicom_data, dicom_attr)
-            features.append({
-                'rt_feature_id': generate_id(f"{dicom_data.SOPInstanceUID}_{concept_name}"),
-                'rt_occurrence_id': generate_id(dicom_data.SOPInstanceUID),
-                'feature_concept_id': CONCEPT_IDS[concept_name],
-                'value_as_string': str(value),
-                'value_as_number': value[0] if isinstance(value, (list, tuple)) and len(value) > 0 else None,
-                'feature_date': dicom_data.StudyDate,
-                'feature_datetime': f"{dicom_data.StudyDate}{getattr(dicom_data, 'StudyTime', '')}",
-            })
-    
-    # Extract machine and setup information
-    setup_attributes = [
-        ('GantryAngle', 'GANTRY_ANGLE'),
-        ('PatientSupportAngle', 'PATIENT_SUPPORT_ANGLE'),
-        ('TableTopVerticalPosition', 'TABLE_TOP_VERTICAL_POSITION'),
-        ('TableTopLongitudinalPosition', 'TABLE_TOP_LONGITUDINAL_POSITION'),
-        ('TableTopLateralPosition', 'TABLE_TOP_LATERAL_POSITION'),
-        ('TableTopPitchAngle', 'TABLE_TOP_PITCH_ANGLE'),
-        ('TableTopRollAngle', 'TABLE_TOP_ROLL_ANGLE'),
-        ('RadiationMachineSAD', 'SAD'),
-        ('RTImageSID', 'SID'),
-    ]
-    
-    for dicom_attr, concept_name in setup_attributes:
-        if hasattr(dicom_data, dicom_attr):
-            value = getattr(dicom_data, dicom_attr)
-            features.append({
-                'rt_feature_id': generate_id(f"{dicom_data.SOPInstanceUID}_{concept_name}"),
-                'rt_occurrence_id': generate_id(dicom_data.SOPInstanceUID),
-                'feature_concept_id': CONCEPT_IDS[concept_name],
-                'value_as_number': float(value) if value is not None else None,
-                'value_as_string': str(value),
-                'feature_date': dicom_data.StudyDate,
-                'feature_datetime': f"{dicom_data.StudyDate}{getattr(dicom_data, 'StudyTime', '')}",
-            })
-    
-    # Extract exposure information
-    if hasattr(dicom_data, 'ExposureSequence'):
-        for i, exposure in enumerate(dicom_data.ExposureSequence):
-            if hasattr(exposure, 'KVP'):
-                features.append({
-                    'rt_feature_id': generate_id(f"{dicom_data.SOPInstanceUID}_KVP_{i}"),
-                    'rt_occurrence_id': generate_id(dicom_data.SOPInstanceUID),
-                    'feature_concept_id': CONCEPT_IDS['KVP'],
-                    'value_as_number': float(exposure.KVP),
-                    'value_as_string': f"KVP: {exposure.KVP}",
-                    'feature_date': dicom_data.StudyDate,
-                    'feature_datetime': f"{dicom_data.StudyDate}{getattr(dicom_data, 'StudyTime', '')}",
-                })
-    
+
+def extract_rt_dose(
+    ds: pydicom.Dataset,
+    context: ExtractionContext,
+    occurrence_id: int,
+) -> list[dict[str, Any]]:
+    features: list[dict[str, Any]] = []
+    add_dataset_attributes(
+        features,
+        ds,
+        context,
+        occurrence_id,
+        [
+            ("DoseType", "DOSE_TYPE", None),
+            ("DoseSummationType", "DOSE_SUMMATION_TYPE", None),
+            ("DoseGridScaling", "DOSE_GRID_SCALING", None),
+            ("DoseUnits", "DOSE_UNITS", None),
+        ],
+    )
+
+    if hasattr(ds, "GridFrameOffsetVector"):
+        features.append(
+            feature_row(
+                ds,
+                context,
+                "GRID_FRAME_OFFSET_VECTOR_LENGTH",
+                len(ds.GridFrameOffsetVector),
+                occurrence_id=occurrence_id,
+                row_key="GridFrameOffsetVector.length",
+                source_value="GridFrameOffsetVector",
+            )
+        )
+
+    for dvh_index, dvh in enumerate(get_value(ds, "DVHSequence", []) or []):
+        referenced_roi_sequence = get_value(dvh, "DVHReferencedROISequence", []) or []
+        roi_item = referenced_roi_sequence[0] if referenced_roi_sequence else None
+        roi_ref = get_value(roi_item, "ReferencedROINumber") if roi_item else None
+        for keyword, concept_name, unit in [
+            ("DVHType", "DVH_TYPE", None),
+            ("DoseUnits", "DVH_DOSE_UNITS", None),
+            ("DVHVolumeUnits", "DVH_VOLUME_UNITS", None),
+            ("DVHMinimumDose", "DVH_MINIMUM_DOSE", "GY"),
+            ("DVHMaximumDose", "DVH_MAXIMUM_DOSE", "GY"),
+            ("DVHMeanDose", "DVH_MEAN_DOSE", "GY"),
+        ]:
+            if hasattr(dvh, keyword):
+                features.append(
+                    feature_row(
+                        ds,
+                        context,
+                        concept_name,
+                        get_value(dvh, keyword),
+                        occurrence_id=occurrence_id,
+                        row_key=f"DVHSequence[{dvh_index}].ROI[{roi_ref}].{keyword}",
+                        unit_concept_name=unit,
+                        source_value=keyword,
+                    )
+                )
+        if roi_ref is not None:
+            features.append(
+                feature_row(
+                    ds,
+                    context,
+                    "REFERENCED_ROI_NUMBER",
+                    roi_ref,
+                    occurrence_id=occurrence_id,
+                    row_key=f"DVHSequence[{dvh_index}].ReferencedROINumber",
+                    source_value="ReferencedROINumber",
+                )
+            )
     return features
 
-def process_dicom_files(directory):
-    rt_occurrences = []
-    rt_features = []
 
-    for filename in os.listdir(directory):
-        if filename.endswith('.IMA') or filename.endswith('.zip'):
-            file_path = os.path.join(directory, filename)
-            try:
-                dicom_data = read_dicom_file(file_path)
-                
-                rt_occurrences.append(extract_rt_occurrence(dicom_data))
-                
-                if dicom_data.Modality == 'RTPLAN':
-                    rt_features.extend(extract_rt_plan(dicom_data))
-                elif dicom_data.Modality == 'RTDOSE':
-                    rt_features.extend(extract_rt_dose(dicom_data))
-                elif dicom_data.Modality == 'RTSTRUCT':
-                    rt_features.extend(extract_rt_struct(dicom_data))
-                elif dicom_data.Modality in ['CT', 'MR', 'RTIMAGE']:
-                    rt_features.extend(extract_rt_image(dicom_data))
-                
-            except Exception as e:
-                print(f"Error processing file {filename}: {str(e)}")
+def extract_rt_struct(
+    ds: pydicom.Dataset,
+    context: ExtractionContext,
+    occurrence_id: int,
+) -> list[dict[str, Any]]:
+    features: list[dict[str, Any]] = []
+    add_dataset_attributes(
+        features,
+        ds,
+        context,
+        occurrence_id,
+        [
+            ("StructureSetLabel", "STRUCTURE_SET_LABEL", None),
+            ("StructureSetName", "STRUCTURE_SET_NAME", None),
+            ("StructureSetDescription", "STRUCTURE_SET_DESCRIPTION", None),
+            ("StructureSetDate", "STRUCTURE_SET_DATE", None),
+            ("StructureSetTime", "STRUCTURE_SET_TIME", None),
+        ],
+    )
 
-    return rt_occurrences, rt_features
+    for roi in get_value(ds, "StructureSetROISequence", []) or []:
+        roi_number = get_value(roi, "ROINumber")
+        for keyword, concept_name in [
+            ("ROINumber", "ROI_NUMBER"),
+            ("ROIName", "ROI_NAME"),
+            ("ROIDescription", "ROI_DESCRIPTION"),
+            ("ROIGenerationAlgorithm", "ROI_GENERATION_ALGORITHM"),
+        ]:
+            if hasattr(roi, keyword):
+                features.append(
+                    feature_row(
+                        ds,
+                        context,
+                        concept_name,
+                        get_value(roi, keyword),
+                        occurrence_id=occurrence_id,
+                        row_key=f"StructureSetROISequence[{roi_number}].{keyword}",
+                        source_value=keyword,
+                    )
+                )
 
-# Main execution
-directory = '../'
-rt_occurrences, rt_features = process_dicom_files(directory)
+    for observation in get_value(ds, "RTROIObservationsSequence", []) or []:
+        roi_number = get_value(observation, "ReferencedROINumber")
+        for keyword, concept_name in [
+            ("ROIObservationLabel", "ROI_OBSERVATION_LABEL"),
+            ("RTROIInterpretedType", "ROI_INTERPRETED_TYPE"),
+        ]:
+            if hasattr(observation, keyword):
+                features.append(
+                    feature_row(
+                        ds,
+                        context,
+                        concept_name,
+                        get_value(observation, keyword),
+                        occurrence_id=occurrence_id,
+                        row_key=f"RTROIObservationsSequence[{roi_number}].{keyword}",
+                        source_value=keyword,
+                    )
+                )
 
-# Convert to DataFrames
-rt_occurrences_df = pd.DataFrame(rt_occurrences)
-rt_features_df = pd.DataFrame(rt_features)
+    for contour in get_value(ds, "ROIContourSequence", []) or []:
+        roi_number = get_value(contour, "ReferencedROINumber")
+        contour_sequence = get_value(contour, "ContourSequence", []) or []
+        if hasattr(contour, "ROIDisplayColor"):
+            features.append(
+                feature_row(
+                    ds,
+                    context,
+                    "ROI_DISPLAY_COLOR",
+                    get_value(contour, "ROIDisplayColor"),
+                    occurrence_id=occurrence_id,
+                    row_key=f"ROIContourSequence[{roi_number}].ROIDisplayColor",
+                    source_value="ROIDisplayColor",
+                )
+            )
+        features.append(
+            feature_row(
+                ds,
+                context,
+                "ROI_CONTOUR_COUNT",
+                len(contour_sequence),
+                occurrence_id=occurrence_id,
+                row_key=f"ROIContourSequence[{roi_number}].ContourSequence.length",
+                source_value="ContourSequence",
+            )
+        )
+        point_count = 0
+        for item in contour_sequence:
+            point_count += int(get_value(item, "NumberOfContourPoints", 0) or 0)
+        features.append(
+            feature_row(
+                ds,
+                context,
+                "ROI_CONTOUR_POINT_COUNT",
+                point_count,
+                occurrence_id=occurrence_id,
+                row_key=f"ROIContourSequence[{roi_number}].ContourPoints.total",
+                source_value="NumberOfContourPoints",
+            )
+        )
+    return features
 
-print(rt_occurrences_df)
-print(rt_features_df)
 
-# Save to CSV
-rt_occurrences_df.to_csv('rt_occurrences.csv', index=False)
-rt_features_df.to_csv('rt_features.csv', index=False)
+def extract_image_or_setup(
+    ds: pydicom.Dataset,
+    context: ExtractionContext,
+    occurrence_id: int,
+) -> list[dict[str, Any]]:
+    features: list[dict[str, Any]] = []
+    add_dataset_attributes(
+        features,
+        ds,
+        context,
+        occurrence_id,
+        [
+            ("ImageType", "IMAGE_TYPE", None),
+            ("PixelSpacing", "PIXEL_SPACING", "MM"),
+            ("SliceThickness", "SLICE_THICKNESS", "MM"),
+            ("ImagePositionPatient", "IMAGE_POSITION_PATIENT", "MM"),
+            ("ImageOrientationPatient", "IMAGE_ORIENTATION_PATIENT", None),
+            ("PatientPosition", "PATIENT_POSITION", None),
+            ("RTImagePlane", "RT_IMAGE_PLANE", None),
+            ("RTImagePosition", "RT_IMAGE_POSITION", "MM"),
+            ("ImagePlanePixelSpacing", "IMAGE_PLANE_PIXEL_SPACING", "MM"),
+            ("GantryAngle", "GANTRY_ANGLE", "DEGREE"),
+            ("PatientSupportAngle", "PATIENT_SUPPORT_ANGLE", "DEGREE"),
+            ("TableTopVerticalPosition", "TABLE_TOP_VERTICAL_POSITION", "MM"),
+            ("TableTopLongitudinalPosition", "TABLE_TOP_LONGITUDINAL_POSITION", "MM"),
+            ("TableTopLateralPosition", "TABLE_TOP_LATERAL_POSITION", "MM"),
+            ("TableTopPitchAngle", "TABLE_TOP_PITCH_ANGLE", "DEGREE"),
+            ("TableTopRollAngle", "TABLE_TOP_ROLL_ANGLE", "DEGREE"),
+            ("RadiationMachineSAD", "SAD", "MM"),
+            ("RTImageSID", "SID", "MM"),
+            ("KVP", "KVP", "KVP"),
+        ],
+    )
 
-# After creating the DataFrames:
-rt_occurrences_df = pd.DataFrame(rt_occurrences)
-rt_features_df = pd.DataFrame(rt_features)
+    for exposure_index, exposure in enumerate(get_value(ds, "ExposureSequence", []) or []):
+        if hasattr(exposure, "KVP"):
+            features.append(
+                feature_row(
+                    ds,
+                    context,
+                    "KVP",
+                    get_value(exposure, "KVP"),
+                    occurrence_id=occurrence_id,
+                    row_key=f"ExposureSequence[{exposure_index}].KVP",
+                    unit_concept_name="KVP",
+                    source_value="KVP",
+                )
+            )
+    return features
 
-# Function to create a pretty table from a dataframe
-def dataframe_to_pretty_table(df, title):
-    table = PrettyTable()
-    table.title = title
-    table.field_names = df.columns
-    for row in df.itertuples(index=False):
-        table.add_row(row)
-    return table
 
-# Create pretty tables
-occurrences_table = dataframe_to_pretty_table(rt_occurrences_df, "RT Occurrences")
-features_table = dataframe_to_pretty_table(rt_features_df, "RT Features")
+def extract_features(
+    ds: pydicom.Dataset,
+    context: ExtractionContext,
+    occurrence_id: int,
+) -> list[dict[str, Any]]:
+    modality = get_value(ds, "Modality", "UNKNOWN_MODALITY")
+    features = extract_common_metadata(ds, context, occurrence_id)
 
-# Print tables
-print(occurrences_table)
-print("\n")
-print(features_table)
+    if modality == "RTPLAN":
+        features.extend(extract_rt_plan(ds, context, occurrence_id))
+    elif modality == "RTDOSE":
+        features.extend(extract_rt_dose(ds, context, occurrence_id))
+    elif modality == "RTSTRUCT":
+        features.extend(extract_rt_struct(ds, context, occurrence_id))
+    elif modality in {"CT", "MR", "RTIMAGE", "XA"}:
+        features.extend(extract_image_or_setup(ds, context, occurrence_id))
+
+    return features
+
+
+def process_dicom_files(
+    input_dir: Path,
+    *,
+    recursive: bool = False,
+    include_unknown: bool = True,
+    hash_salt: str = "radium",
+) -> tuple[pd.DataFrame, pd.DataFrame, Counter[str]]:
+    occurrences: list[dict[str, Any]] = []
+    features: list[dict[str, Any]] = []
+    modality_counts: Counter[str] = Counter()
+
+    for path in iter_candidate_files(input_dir, recursive=recursive):
+        try:
+            ds = read_dicom_file(path)
+        except Exception as exc:
+            LOGGER.debug("Skipping non-DICOM or unreadable file %s: %s", path, exc)
+            continue
+
+        modality = get_value(ds, "Modality", "UNKNOWN_MODALITY")
+        if not include_unknown and modality not in CONCEPT_IDS:
+            continue
+
+        context = ExtractionContext(source_file=str(path), hash_salt=hash_salt)
+        occurrence = occurrence_from_dataset(ds, context)
+        occurrence_id = occurrence["rt_occurrence_id"]
+
+        occurrences.append(occurrence)
+        features.extend(extract_features(ds, context, occurrence_id))
+        modality_counts[modality] += 1
+
+    occurrences_df = pd.DataFrame(occurrences, columns=RT_OCCURRENCE_COLUMNS)
+    features_df = pd.DataFrame(features, columns=RT_FEATURE_COLUMNS)
+    return occurrences_df, features_df, modality_counts
+
+
+def write_outputs(
+    occurrences_df: pd.DataFrame,
+    features_df: pd.DataFrame,
+    output_dir: Path,
+) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    occurrences_df.to_csv(output_dir / "rt_occurrences.csv", index=False)
+    features_df.to_csv(output_dir / "rt_features.csv", index=False)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Extract DICOM-RT metadata into RADIUM rt_occurrence and rt_feature CSV tables.",
+    )
+    parser.add_argument(
+        "input_dir",
+        type=Path,
+        help="Directory containing exported DICOM/DICOM-RT files.",
+    )
+    parser.add_argument(
+        "-o",
+        "--output-dir",
+        type=Path,
+        default=Path("."),
+        help="Directory for rt_occurrences.csv and rt_features.csv. Defaults to the current directory.",
+    )
+    parser.add_argument(
+        "-r",
+        "--recursive",
+        action="store_true",
+        help="Recursively scan subdirectories.",
+    )
+    parser.add_argument(
+        "--exclude-unknown",
+        action="store_true",
+        help="Exclude modalities without an explicit local RADIUM concept ID.",
+    )
+    parser.add_argument(
+        "--hash-salt",
+        default="radium",
+        help="Salt used for stable hashed identifiers. Set per institution for privacy.",
+    )
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="Print debug information for unreadable files.",
+    )
+    return parser
+
+
+def main() -> None:
+    parser = build_parser()
+    args = parser.parse_args()
+
+    logging.basicConfig(
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        format="%(levelname)s: %(message)s",
+    )
+
+    occurrences_df, features_df, modality_counts = process_dicom_files(
+        args.input_dir,
+        recursive=args.recursive,
+        include_unknown=not args.exclude_unknown,
+        hash_salt=args.hash_salt,
+    )
+    write_outputs(occurrences_df, features_df, args.output_dir)
+
+    LOGGER.info("Wrote %s rt_occurrence rows", len(occurrences_df))
+    LOGGER.info("Wrote %s rt_feature rows", len(features_df))
+    if modality_counts:
+        LOGGER.info(
+            "Modalities: %s",
+            ", ".join(f"{modality}={count}" for modality, count in sorted(modality_counts.items())),
+        )
+
+
+if __name__ == "__main__":
+    main()
