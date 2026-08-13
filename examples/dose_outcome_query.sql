@@ -1,4 +1,4 @@
--- Dose-outcome analysis pattern:
+-- Illustrative dose-outcome analysis pattern (not an empirical validation result):
 -- Link RADIUM dose features to OMOP clinical outcomes by person_id.
 --
 -- This example assumes CTCAE xerostomia has already been mapped into an OMOP
@@ -14,7 +14,10 @@ SELECT
 FROM rt_occurrence AS o
 JOIN rt_feature AS dose
     ON o.rt_occurrence_id = dose.rt_occurrence_id
-   AND dose.feature_concept_name = 'DVH_MEAN_DOSE'
+JOIN concept AS dose_concept
+    ON dose.feature_source_concept_id = dose_concept.concept_id
+   AND dose_concept.vocabulary_id = 'RADIUM'
+   AND dose_concept.concept_code = 'DVH_MEAN_DOSE'
 JOIN condition_occurrence AS outcome
     ON o.person_id = outcome.person_id
 WHERE dose.value_as_number >= 26

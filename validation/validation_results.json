@@ -1,0 +1,142 @@
+{
+  "as_of_date": "2026-08-12",
+  "blockers": [],
+  "corpus": {
+    "manufacturer_values": [
+      "Manufacturer name here",
+      "RADIUM synthetic fixture",
+      "Siemens Healthineers",
+      "Varian Medical Systems",
+      "manufacturer",
+      "pydicom"
+    ],
+    "modalities": {
+      "CT": 110,
+      "MR": 2,
+      "RTDOSE": 6,
+      "RTIMAGE": 1,
+      "RTPLAN": 6,
+      "RTSTRUCT": 4,
+      "US": 1
+    },
+    "named_commercial_manufacturers": [
+      "Siemens Healthineers",
+      "Varian Medical Systems"
+    ],
+    "public_logical_inputs": 121,
+    "public_processed": 121,
+    "source_counts": {
+      "RADIUM synthetic": 13,
+      "dicompyler-core": 4,
+      "dosemetrics-data": 114,
+      "pydicom": 3
+    },
+    "synthetic_failed": 4,
+    "synthetic_logical_inputs": 13,
+    "synthetic_processed": 9,
+    "total_logical_inputs": 134,
+    "total_processed": 130,
+    "unknown_or_unmapped_modality_occurrences": 1
+  },
+  "environment": {
+    "memory_gib": 16.0,
+    "pandas": "3.0.5",
+    "platform": "macOS-14.2.1-arm64-arm-64bit",
+    "pydicom": "3.0.2",
+    "python": "3.12.10"
+  },
+  "failure_validation": {
+    "correctly_classified": 4,
+    "expected_failures": 4,
+    "failure_reasons": [
+      "File is missing DICOM File Meta Information header or the 'DICM' prefix is missing from the header. Use force=True to force reading.",
+      "File is missing DICOM File Meta Information header or the 'DICM' prefix is missing from the header. Use force=True to force reading.",
+      "duplicate_SOPInstanceUID",
+      "missing_required_SOPInstanceUID"
+    ]
+  },
+  "feature_validation": {
+    "accuracy": 1.0,
+    "actual_supported_values": 4031,
+    "completeness": 1.0,
+    "discrepancies": [],
+    "expected_supported_values": 4031,
+    "incorrect_or_unexpected_values": 0,
+    "matched_values": 4031,
+    "numeric_tolerance": 1e-06
+  },
+  "integrity": {
+    "duplicate_feature_ids": 0,
+    "duplicate_occurrence_ids": 0,
+    "duplicate_source_object_uids": 0,
+    "orphan_features": 0,
+    "standard_feature_concept_ids_nonzero": 0,
+    "standard_occurrence_concept_ids_nonzero": 0,
+    "unknown_feature_source_concepts": 0,
+    "unknown_occurrence_source_concepts": 0
+  },
+  "limitations": [
+    "Curated fixtures are not a representative clinical or institutional sample.",
+    "RTIMAGE validation is synthetic.",
+    "No clinical outcome, pixel-dose recalculation, or write-back validation was performed.",
+    "The benchmark is an in-memory reference implementation, not a production database test.",
+    "Identifier hashing is pseudonymization, not regulatory-grade de-identification."
+  ],
+  "method": {
+    "categorical_comparison": "exact",
+    "confidence_intervals": "two-sided exact Clopper-Pearson, 95%",
+    "inferential_tests": "none; descriptive software-feasibility validation",
+    "numeric_absolute_tolerance": 1e-06,
+    "oracle": "independent direct pydicom tag and nested-sequence reads"
+  },
+  "occurrence_validation": {
+    "completeness": 1.0,
+    "eligible": 130,
+    "matched": 130
+  },
+  "performance": {
+    "durations_seconds": [
+      0.824341,
+      0.840852,
+      0.858223,
+      0.859798,
+      1.003788
+    ],
+    "measurement_scope": "end-to-end CLI startup and metadata-only extraction",
+    "median_duration_seconds": 0.858223,
+    "median_peak_rss_mib": 101.375,
+    "median_throughput_inputs_per_second": 156.137,
+    "peak_rss_bytes_by_run": [
+      106102784,
+      106135552,
+      106299392,
+      106594304,
+      107495424
+    ],
+    "repetitions": 5
+  },
+  "query_validation": {
+    "expected_number_of_fractions": 30.0,
+    "expected_plan_intent": "CURATIVE",
+    "expected_rows": 1,
+    "passed": true,
+    "query": "examples/plan_fraction_query.sql",
+    "result": [
+      [
+        954139744224143022,
+        231719162663164477,
+        "CURATIVE",
+        30.0
+      ]
+    ],
+    "rows": 1
+  },
+  "reproducibility": {
+    "identical_runs": 3,
+    "rt_features_sha256": "36f4fcf7f05f5bf85468301ebe0e6f40c7a6660b99e43c09bd9fca23e77e46fd",
+    "rt_occurrences_sha256": "5bc24d9b18e7596d1d61f01a5684eeee5338a8f64e8daceb3f88a5f31cf0d5a5",
+    "runs": 3
+  },
+  "status": "ready_to_share",
+  "validation_version": "RADIUM-0.2.0"
+}

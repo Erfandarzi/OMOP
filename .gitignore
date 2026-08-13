@@ -1,6 +1,12 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv*/
 venv/
 .DS_Store
 output/
+.pytest_cache/
+.coverage
+validation/fixtures/downloaded/
+validation/fixtures/generated/
+validation/runs/

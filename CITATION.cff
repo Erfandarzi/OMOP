@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use RADIUM, please cite the accompanying manuscript and this software release."
+title: "RADIUM reference implementation"
+version: "0.2.0-r2"
+date-released: 2026-08-12
+type: software
+repository-code: "https://github.com/Erfandarzi/OMOP"
+authors:
+  - family-names: Darzidehkalani
+    given-names: Erfan
+  - family-names: Park
+    given-names: Woo Yeon
+  - family-names: Shen
+    given-names: Yiqing
+  - family-names: van Ooijen
+    given-names: Peter M. A.

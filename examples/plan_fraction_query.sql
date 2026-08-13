@@ -9,9 +9,15 @@ SELECT
 FROM rt_occurrence AS o
 JOIN rt_feature AS f_intent
     ON o.rt_occurrence_id = f_intent.rt_occurrence_id
-   AND f_intent.feature_concept_name = 'PLAN_INTENT'
+JOIN concept AS c_intent
+    ON f_intent.feature_source_concept_id = c_intent.concept_id
+   AND c_intent.vocabulary_id = 'RADIUM'
+   AND c_intent.concept_code = 'PLAN_INTENT'
 JOIN rt_feature AS f_fx
     ON o.rt_occurrence_id = f_fx.rt_occurrence_id
-   AND f_fx.feature_concept_name = 'NUMBER_OF_FRACTIONS_PLANNED'
+JOIN concept AS c_fx
+    ON f_fx.feature_source_concept_id = c_fx.concept_id
+   AND c_fx.vocabulary_id = 'RADIUM'
+   AND c_fx.concept_code = 'NUMBER_OF_FRACTIONS_PLANNED'
 WHERE o.rt_source_value = 'RTPLAN'
   AND f_fx.value_as_number > 25;
