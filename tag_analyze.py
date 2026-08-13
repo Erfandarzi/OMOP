@@ -7,40 +7,12 @@ present before deciding which fields should be mapped into RADIUM concepts.
 from __future__ import annotations
 
 import argparse
-import warnings
 from collections import Counter
 from pathlib import Path
-from zipfile import ZipFile
-
-warnings.filterwarnings(
-    "ignore",
-    message="A download failure occurred while attempting to retrieve.*",
-    category=UserWarning,
-    module="pydicom.data.data_manager",
-)
 
 import pydicom
 
-
-def read_dicom_file(path: Path) -> pydicom.Dataset:
-    if path.suffix.lower() == ".zip":
-        with ZipFile(path, "r") as archive:
-            for member in archive.namelist():
-                if member.endswith("/"):
-                    continue
-                with archive.open(member) as dicom_file:
-                    return pydicom.dcmread(dicom_file, force=True, stop_before_pixels=True)
-        raise ValueError(f"No DICOM-like file found in archive: {path}")
-    return pydicom.dcmread(path, force=True, stop_before_pixels=True)
-
-
-def iter_candidate_files(input_dir: Path, recursive: bool):
-    paths = input_dir.rglob("*") if recursive else input_dir.iterdir()
-    for path in paths:
-        if not path.is_file():
-            continue
-        if path.suffix.lower() in {"", ".dcm", ".dicom", ".ima", ".zip"}:
-            yield path
+from DICOM import iter_candidate_files, iter_dicom_inputs
 
 
 def analyze_tags(input_dir: Path, recursive: bool = False) -> Counter:
@@ -49,13 +21,15 @@ def analyze_tags(input_dir: Path, recursive: bool = False) -> Counter:
 
     for path in iter_candidate_files(input_dir, recursive):
         try:
-            dataset = read_dicom_file(path)
+            inputs = list(iter_dicom_inputs(path, source_root=input_dir))
         except Exception:
             continue
-
-        modality_summary[getattr(dataset, "Modality", "UNKNOWN")] += 1
-        for element in dataset:
-            tag_summary[element.tag] += 1
+        for _source_file, dataset, error in inputs:
+            if error is not None or dataset is None:
+                continue
+            modality_summary[getattr(dataset, "Modality", "UNKNOWN")] += 1
+            for element in dataset:
+                tag_summary[element.tag] += 1
 
     print("Modality Summary")
     for modality, count in modality_summary.most_common():

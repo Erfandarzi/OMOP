@@ -1,0 +1,882 @@
+{
+  "as_of_date": "2026-08-12",
+  "manifest_version": "1.0",
+  "sources": [
+    {
+      "files": [
+        {
+          "bytes": 2672,
+          "path": "fixtures/downloaded/pydicom/rtplan.dcm",
+          "sha256": "18585dbbd6f7c5d1b7e749d6976d72251802ad89d65bccd31c03006f95aab89b",
+          "upstream_path": "src/pydicom/data/test_files/rtplan.dcm",
+          "url": "https://raw.githubusercontent.com/pydicom/pydicom/0e98c4aeecce7c3ae537e3fbe9133d3fbc005796/src/pydicom/data/test_files/rtplan.dcm"
+        },
+        {
+          "bytes": 7568,
+          "path": "fixtures/downloaded/pydicom/rtdose.dcm",
+          "sha256": "1d6cc092146d093e086a6bcccef4ebb7d097941343f5cd3b6395d157b64e37e4",
+          "upstream_path": "src/pydicom/data/test_files/rtdose.dcm",
+          "url": "https://raw.githubusercontent.com/pydicom/pydicom/0e98c4aeecce7c3ae537e3fbe9133d3fbc005796/src/pydicom/data/test_files/rtdose.dcm"
+        },
+        {
+          "bytes": 2534,
+          "path": "fixtures/downloaded/pydicom/rtstruct.dcm",
+          "sha256": "40c41bdf871fd8553396b02476a66024ed23c04927c0dc53fd10ecd3472cd0d3",
+          "upstream_path": "src/pydicom/data/test_files/rtstruct.dcm",
+          "url": "https://raw.githubusercontent.com/pydicom/pydicom/0e98c4aeecce7c3ae537e3fbe9133d3fbc005796/src/pydicom/data/test_files/rtstruct.dcm"
+        }
+      ],
+      "license": "MIT (repository license; see upstream notices)",
+      "name": "pydicom",
+      "redistribution": "not committed; downloaded from the cited upstream revision",
+      "repository": "https://github.com/pydicom/pydicom",
+      "revision": "0e98c4aeecce7c3ae537e3fbe9133d3fbc005796"
+    },
+    {
+      "files": [
+        {
+          "bytes": 525682,
+          "path": "fixtures/downloaded/dicompyler-core/ct.0.dcm",
+          "sha256": "6eb080ed6a1f4c850706418582a0b40e6d10dc831c7f3e3fc7d7b0bdd404e542",
+          "upstream_path": "tests/testdata/example_data/ct.0.dcm",
+          "url": "https://raw.githubusercontent.com/dicompyler/dicompyler-core/0d5729d7a2412e1c3f1e4cb4f6b07f7407eb8b06/tests/testdata/example_data/ct.0.dcm"
+        },
+        {
+          "bytes": 10014610,
+          "path": "fixtures/downloaded/dicompyler-core/rtdose.dcm",
+          "sha256": "a78d4d7723e280b1baf8153a43583fda384a681428eca306b53ada37ef7d3123",
+          "upstream_path": "tests/testdata/example_data/rtdose.dcm",
+          "url": "https://raw.githubusercontent.com/dicompyler/dicompyler-core/0d5729d7a2412e1c3f1e4cb4f6b07f7407eb8b06/tests/testdata/example_data/rtdose.dcm"
+        },
+        {
+          "bytes": 305836,
+          "path": "fixtures/downloaded/dicompyler-core/rtplan.dcm",
+          "sha256": "d518fc976a225cbf05f8747d0067b52e7b1faa147da8e53b2b0bce01eaa21977",
+          "upstream_path": "tests/testdata/example_data/rtplan.dcm",
+          "url": "https://raw.githubusercontent.com/dicompyler/dicompyler-core/0d5729d7a2412e1c3f1e4cb4f6b07f7407eb8b06/tests/testdata/example_data/rtplan.dcm"
+        },
+        {
+          "bytes": 1940626,
+          "path": "fixtures/downloaded/dicompyler-core/rtss.dcm",
+          "sha256": "8fe3e3a20d1acf911f5c284dc40288d46f97acd43e4a63753cd6e3e1dac398cb",
+          "upstream_path": "tests/testdata/example_data/rtss.dcm",
+          "url": "https://raw.githubusercontent.com/dicompyler/dicompyler-core/0d5729d7a2412e1c3f1e4cb4f6b07f7407eb8b06/tests/testdata/example_data/rtss.dcm"
+        }
+      ],
+      "license": "BSD-3-Clause",
+      "name": "dicompyler-core",
+      "redistribution": "not committed; downloaded from the cited upstream revision",
+      "repository": "https://github.com/dicompyler/dicompyler-core",
+      "revision": "0d5729d7a2412e1c3f1e4cb4f6b07f7407eb8b06"
+    },
+    {
+      "files": [
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-001.dcm",
+          "sha256": "6eeba287c77cdfaeca86aaa7ef6e7f00cefc6053ab148d4829d5950bfe6ebbb9",
+          "upstream_path": "dicom/CT/1-001.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-001.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-002.dcm",
+          "sha256": "bfd3b991d22a7d8420163993d89c98a9c56b8fb4c97ff70f09656b88cbd5fd40",
+          "upstream_path": "dicom/CT/1-002.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-002.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-003.dcm",
+          "sha256": "7f9a8a18706bde91c933bdd30a4d91c1f0bfd14b8967fa5fd0ddad0b0def3948",
+          "upstream_path": "dicom/CT/1-003.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-003.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-004.dcm",
+          "sha256": "2c5ee893f2e86d5cf9aa5855cd8d4e42ffcc5784f1d71d6c6ccd8c91a86e1e6b",
+          "upstream_path": "dicom/CT/1-004.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-004.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-005.dcm",
+          "sha256": "a4b550e19bfd3acab79becea35770608026fafde2bf68d02b73d4fa23c2f2fa4",
+          "upstream_path": "dicom/CT/1-005.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-005.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-006.dcm",
+          "sha256": "2a916d066728e5542fe97aac7928ad260aff413f65c8d19987fe70d3cab5e9ca",
+          "upstream_path": "dicom/CT/1-006.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-006.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-007.dcm",
+          "sha256": "583ab9c5895fce48a20a4c3b85a9de640c4d6dd4778ae622aa6175e2a33016c8",
+          "upstream_path": "dicom/CT/1-007.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-007.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-008.dcm",
+          "sha256": "b2fe459d105144623e812178645ad00b20c1bde758c05f7f028b6c5a490c1d6a",
+          "upstream_path": "dicom/CT/1-008.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-008.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-009.dcm",
+          "sha256": "ff87e839445f03f47be912dfecdb32200561627e7301202c3957b187c33d9311",
+          "upstream_path": "dicom/CT/1-009.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-009.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-010.dcm",
+          "sha256": "a54cfdc3a17fc9d64fad6cfc92ebfe264aaba5bfd2dea6988a470c4712a9db4b",
+          "upstream_path": "dicom/CT/1-010.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-010.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-011.dcm",
+          "sha256": "be167f993fe81011e997ffcb7b2e05cb55fadb4325efd60e865c8d5a4a82a6e7",
+          "upstream_path": "dicom/CT/1-011.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-011.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-012.dcm",
+          "sha256": "d1cce82abc0ad4c7c0d800e25c5703411c2b763027036a7fdb01e72d9a9cd02a",
+          "upstream_path": "dicom/CT/1-012.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-012.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-013.dcm",
+          "sha256": "6f730b37e21298670f63741bcf07ce9e11588908b2fc2869075297ca31f26491",
+          "upstream_path": "dicom/CT/1-013.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-013.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-014.dcm",
+          "sha256": "66f159d02ad5bdbe58bddf7d9e5814285770cabdda0c1474fe4aca9a47c8712f",
+          "upstream_path": "dicom/CT/1-014.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-014.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-015.dcm",
+          "sha256": "7a8f09bb60f377b61840af5935941db9617b2f785043f98c109aef4d6f3fc3b7",
+          "upstream_path": "dicom/CT/1-015.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-015.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-016.dcm",
+          "sha256": "3020d8f1f0b348418c052f203db229d8b9f85eea4f488feb49a3844b81afdf89",
+          "upstream_path": "dicom/CT/1-016.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-016.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-017.dcm",
+          "sha256": "9ffa64d13396d34c2b7dbbebe6fc50e87abc95e46c8f4e804da9ef042d3d9dec",
+          "upstream_path": "dicom/CT/1-017.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-017.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-018.dcm",
+          "sha256": "5d0a6d490d52682b322e12b7c63f38a548060b0b54fb448241ec731d34d181c5",
+          "upstream_path": "dicom/CT/1-018.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-018.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-019.dcm",
+          "sha256": "631db8da37b84af5d66ab5f147e2b74f162616b7e2fcdf93ee11cbe1400f5bd5",
+          "upstream_path": "dicom/CT/1-019.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-019.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-020.dcm",
+          "sha256": "70fabcbe574c40bee0a1039b5968c1d80a61868b9987fb1d570842356d59c229",
+          "upstream_path": "dicom/CT/1-020.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-020.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-021.dcm",
+          "sha256": "56bd50fb5ad976f8d8190506a79ff4eea64de1ff9aff21be87662bcc7dd263ac",
+          "upstream_path": "dicom/CT/1-021.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-021.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-022.dcm",
+          "sha256": "9992160dc0835a17502e35ccb3092ce8b058397b9a6ddb6501dca075d19ba2ab",
+          "upstream_path": "dicom/CT/1-022.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-022.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-023.dcm",
+          "sha256": "1194f13c6e6c3c063d63641e83dd36b031724ea2db7c77eeb134af2b84ec15e3",
+          "upstream_path": "dicom/CT/1-023.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-023.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-024.dcm",
+          "sha256": "4f1fab42b4d8fd8548696c07b94930ec69b48e84ad4aa49b2d7273177acbbb8c",
+          "upstream_path": "dicom/CT/1-024.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-024.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-025.dcm",
+          "sha256": "75fc83c2f8c40b077db18f68156bf61dea012e7c043506f3b409840fc9e9d6fb",
+          "upstream_path": "dicom/CT/1-025.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-025.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-026.dcm",
+          "sha256": "36a00e8e773d648a7db1df36e631bf06b119b0b0c982268a8eb6b81f14a53416",
+          "upstream_path": "dicom/CT/1-026.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-026.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-027.dcm",
+          "sha256": "3e47fd03a04e884b75b8034e98d277219360998c93e355db4d67dffe56da50ed",
+          "upstream_path": "dicom/CT/1-027.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-027.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-028.dcm",
+          "sha256": "ad954736a1b5a8a6ac6d1371219205444e9564a1121977747802f29618942ecd",
+          "upstream_path": "dicom/CT/1-028.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-028.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-029.dcm",
+          "sha256": "a2ebcb8a77a39c13bd2de6747d5fbe77cf467a915793578f7066e3ec61b27739",
+          "upstream_path": "dicom/CT/1-029.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-029.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-030.dcm",
+          "sha256": "51cb780fa3d2c78147a4f13e093210cca1c0cdb1661a89d413920fc6ad018a21",
+          "upstream_path": "dicom/CT/1-030.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-030.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-031.dcm",
+          "sha256": "43409c08bfcb213804a114ed5636124869a79e7dc7ae22af9c305a966fb1b3bf",
+          "upstream_path": "dicom/CT/1-031.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-031.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-032.dcm",
+          "sha256": "10da2b73059801a7f16e592e254268489a157e2a8a3c5881a355512e883b17d3",
+          "upstream_path": "dicom/CT/1-032.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-032.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-033.dcm",
+          "sha256": "1a368b15491b2ecc3f82f5e764b3c775f40343b6030caa2facba2185e3b85faa",
+          "upstream_path": "dicom/CT/1-033.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-033.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-034.dcm",
+          "sha256": "f5826a53923d2baf030b66dc98f4fd30cdb2b7b05b3c834ae3630346189d7f60",
+          "upstream_path": "dicom/CT/1-034.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-034.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-035.dcm",
+          "sha256": "a03e1e73d097e84151bbfe1e5c8e1f542f02f07afb390907a42abd692210500d",
+          "upstream_path": "dicom/CT/1-035.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-035.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-036.dcm",
+          "sha256": "539ff89f9e95f97142712cbc2c9112f7ccda089e8f43dec414823f802150078b",
+          "upstream_path": "dicom/CT/1-036.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-036.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-037.dcm",
+          "sha256": "1f682932ebe71458e070bd192888ad99863ac6521b04d19ace56e89abbc440d7",
+          "upstream_path": "dicom/CT/1-037.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-037.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-038.dcm",
+          "sha256": "423d2e01b74d221e9292231a1e4fa12ee4a45102fa7f71be22946a3486b6bb3b",
+          "upstream_path": "dicom/CT/1-038.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-038.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-039.dcm",
+          "sha256": "9926c84bda7fc6d679f3366a7b24283b21f949978b1f39b35cab543877531701",
+          "upstream_path": "dicom/CT/1-039.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-039.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-040.dcm",
+          "sha256": "60f5ea1a7299ec36efe5412b59df8e6ef77d1f1fb6a75637d58711d09cd25219",
+          "upstream_path": "dicom/CT/1-040.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-040.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-041.dcm",
+          "sha256": "0739f2c8f88cec8bc8e5ec9b641924f5e2bcb2ee1571498a72d19d36cb4932be",
+          "upstream_path": "dicom/CT/1-041.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-041.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-042.dcm",
+          "sha256": "059334078e56d095c527f319a5dfbd46bf34ef9ccb5927f52513e3c02ee4f353",
+          "upstream_path": "dicom/CT/1-042.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-042.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-043.dcm",
+          "sha256": "9a42083c9a966274a1e1849909e1f482755bcf00d5c32f4219055aede5e5baf7",
+          "upstream_path": "dicom/CT/1-043.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-043.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-044.dcm",
+          "sha256": "2fa99205b1875cbecc306984b380f947e7fa2ecae149432651ccd9e92537c051",
+          "upstream_path": "dicom/CT/1-044.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-044.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-045.dcm",
+          "sha256": "591d24b5879d7a0b90d57cb51166d5ba1c467468a1cc073ae55389d9f07bf10d",
+          "upstream_path": "dicom/CT/1-045.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-045.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-046.dcm",
+          "sha256": "4dd00bb0864d7080c6e7500fa20d63543a72d14c87e5c43a9887e42bfd6fd7eb",
+          "upstream_path": "dicom/CT/1-046.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-046.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-047.dcm",
+          "sha256": "4cab17c08100f75fb8991524bbba207a5957a8038d7381c31945cdadad5e7fe4",
+          "upstream_path": "dicom/CT/1-047.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-047.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-048.dcm",
+          "sha256": "de3382cce6c0f9fbbf3a4f98edf3b0e9104e2c17e5e1ab8b6678f1413676b7b4",
+          "upstream_path": "dicom/CT/1-048.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-048.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-049.dcm",
+          "sha256": "0b45b7b05df493fa8814dadcc41184d91854f2a09a9ab21947cfbdb9a65609c7",
+          "upstream_path": "dicom/CT/1-049.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-049.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-050.dcm",
+          "sha256": "65fe4b6700faf63f4c407e26bc86225ab317ad8b700427de95f8cdb296409a36",
+          "upstream_path": "dicom/CT/1-050.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-050.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-051.dcm",
+          "sha256": "a69dcc0c7eab0ae3d85d99d816ff01a9c682c18602e79260b499da365cca9844",
+          "upstream_path": "dicom/CT/1-051.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-051.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-052.dcm",
+          "sha256": "f2e97e75e5ca734fa06d82000fe610010576a1b52be1dcbdf887091749e0b749",
+          "upstream_path": "dicom/CT/1-052.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-052.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-053.dcm",
+          "sha256": "5f1bba18e1b4ccfb81f4c6fc891d12af3237903d457d6beab8611794828cf373",
+          "upstream_path": "dicom/CT/1-053.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-053.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-054.dcm",
+          "sha256": "d9fbc4c98424157995781695a017a1c7f07634d308ab8e32b259f870c04c3966",
+          "upstream_path": "dicom/CT/1-054.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-054.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-055.dcm",
+          "sha256": "154249679ea591fcef4c727b4614ac45b551c826a6d1004751adf35483063fb6",
+          "upstream_path": "dicom/CT/1-055.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-055.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-056.dcm",
+          "sha256": "fa38818961113a6cc750badacb4c435206c219907e69758b55ee5280afbfa035",
+          "upstream_path": "dicom/CT/1-056.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-056.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-057.dcm",
+          "sha256": "53e6a48005f3e636cf135465e3220f907bd750ca33891cc5a56978acbb61ba88",
+          "upstream_path": "dicom/CT/1-057.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-057.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-058.dcm",
+          "sha256": "a9ac813eed11abdb13d93c9bf63fc70b36194306c34865e6a2a018df24175992",
+          "upstream_path": "dicom/CT/1-058.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-058.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-059.dcm",
+          "sha256": "7ed499ccaa7ea41906341f4aadb376f04be9d0c43cfdaa3f1e7188904ff5d848",
+          "upstream_path": "dicom/CT/1-059.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-059.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-060.dcm",
+          "sha256": "67bc3bc39bc10441125aef791e165b858852c26c218503d1d19169ab9408c337",
+          "upstream_path": "dicom/CT/1-060.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-060.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-061.dcm",
+          "sha256": "cc8aad985d40e19c7c164c12ed671002a2ee4fee88ef2d7cc264c85832fa0caa",
+          "upstream_path": "dicom/CT/1-061.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-061.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-062.dcm",
+          "sha256": "9a7e75efb11d9837749c487eb8a23de626e90090a47c29de24eaf6d4fe4e8d24",
+          "upstream_path": "dicom/CT/1-062.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-062.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-063.dcm",
+          "sha256": "f0dde1d306ef7bd488438d92ac9aedbaefc1cb1a78d1da0359eb9953e80a91a9",
+          "upstream_path": "dicom/CT/1-063.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-063.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-064.dcm",
+          "sha256": "20fba8a4f9383263f3617b5dc2c4381c311ad1b453a6f049608ba009b231724e",
+          "upstream_path": "dicom/CT/1-064.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-064.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-065.dcm",
+          "sha256": "5525c6996c3582f5d6358ae75ea8f8dd44bc752befb3f35311ae3ebe96d22d1d",
+          "upstream_path": "dicom/CT/1-065.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-065.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-066.dcm",
+          "sha256": "5940a26dea2c29295d59e89e8170b68098a70f72556817a80e478b7ddbf59259",
+          "upstream_path": "dicom/CT/1-066.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-066.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-067.dcm",
+          "sha256": "d5f4a5fc60f391b5f7838dcc668e21eb5cb59084897b36f1a6f566aee9d133b6",
+          "upstream_path": "dicom/CT/1-067.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-067.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-068.dcm",
+          "sha256": "1d2f5a5f38c88272201b92473b217ed7e9b92107b1ecb3c338d9d6807f10ca7c",
+          "upstream_path": "dicom/CT/1-068.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-068.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-069.dcm",
+          "sha256": "fb86048fd527a947fc83983918ff83f18e80779cf6aa28ab25dd6081949623e7",
+          "upstream_path": "dicom/CT/1-069.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-069.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-070.dcm",
+          "sha256": "81b0f5c0f06ee03869d75da096d3f652676270dc117fe60af2cd6d9c271abf8f",
+          "upstream_path": "dicom/CT/1-070.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-070.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-071.dcm",
+          "sha256": "f92f5c2b4d9d11225dc6b20c0afcaa2f384bb558a86d9586bbb72d72bd81a4fc",
+          "upstream_path": "dicom/CT/1-071.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-071.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-072.dcm",
+          "sha256": "1e6215a3d850f3acf4b9bf3ca7133beac95196d82b22169368c93213ae91d890",
+          "upstream_path": "dicom/CT/1-072.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-072.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-073.dcm",
+          "sha256": "e37f8c85b1a345e2c982cef9226cbe4abffeb88fcf482df05da2a367e70e6ac1",
+          "upstream_path": "dicom/CT/1-073.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-073.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-074.dcm",
+          "sha256": "33b03e09a43253d729a6b6bf6367d9e34717194b6f05ea0a438baa2c2b4a39c1",
+          "upstream_path": "dicom/CT/1-074.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-074.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-075.dcm",
+          "sha256": "ba1441ad31c1ffd1e494f97a1a415ff5c0b2d5ffc5ccb5e1710b52ba90daeb40",
+          "upstream_path": "dicom/CT/1-075.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-075.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-076.dcm",
+          "sha256": "bfcff692124ba68f1112f39573aa6aac1faac4d6d477ae260a8726d2b01f2d26",
+          "upstream_path": "dicom/CT/1-076.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-076.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-077.dcm",
+          "sha256": "a1bde7b8615bfc4ef8d015070ce7176a1aa05001bff425319dace6cfb07a77fd",
+          "upstream_path": "dicom/CT/1-077.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-077.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-078.dcm",
+          "sha256": "28fba48fbfba1d541fd1f09f5798879c157ba708477be69ef60ff7f28de7a70b",
+          "upstream_path": "dicom/CT/1-078.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-078.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-079.dcm",
+          "sha256": "6d8a2dee0b99c5de27dd408197992fb932ea8a3c68c08d1e5dfe880e99296a2a",
+          "upstream_path": "dicom/CT/1-079.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-079.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-080.dcm",
+          "sha256": "b22c94cacf19fcb2a2960c52a7b1990f79fc41c6aaa917818a4b49293fcd7051",
+          "upstream_path": "dicom/CT/1-080.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-080.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-081.dcm",
+          "sha256": "29aab57156c834e1c349601e351f0c7c93fc497726ecda5f6af115eed4058857",
+          "upstream_path": "dicom/CT/1-081.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-081.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-082.dcm",
+          "sha256": "01cfa5758f834dc58ab0c681e57defc649493bb73ce52b977844e5ce35d839ca",
+          "upstream_path": "dicom/CT/1-082.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-082.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-083.dcm",
+          "sha256": "c180b0b6d0d48d848e158f2341b3ed71af93ddcee36abbf6efb47a4690d27df4",
+          "upstream_path": "dicom/CT/1-083.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-083.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-084.dcm",
+          "sha256": "4e4c6e78a242940cb8726cf9c7a1e12e82d0ce02db779f73510065d5ca6d29c1",
+          "upstream_path": "dicom/CT/1-084.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-084.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-085.dcm",
+          "sha256": "5af1d69eb4f0851d3902dd5e410653e92c8dc9b33aa1b09ecb84ee7e5dd21b02",
+          "upstream_path": "dicom/CT/1-085.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-085.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-086.dcm",
+          "sha256": "dbd26bcf7333b41be3b17c56ed3c522544cd32ab20aad5eb37863f7bd48fba9b",
+          "upstream_path": "dicom/CT/1-086.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-086.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-087.dcm",
+          "sha256": "59bdcef1866d46eb6f3663c59b04bc2cb91f54a1621712a8015179c2b427adbc",
+          "upstream_path": "dicom/CT/1-087.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-087.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-088.dcm",
+          "sha256": "47b9dd279a2bc7fb64213a34eed173b40affe052d8ab10f1790a79db19816f47",
+          "upstream_path": "dicom/CT/1-088.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-088.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-089.dcm",
+          "sha256": "9f0b6b472f1eed3624f8486d9c1b1dc4e3d878166bd1e3dadb83f46083e4fad6",
+          "upstream_path": "dicom/CT/1-089.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-089.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-090.dcm",
+          "sha256": "65df13a9125e53d12a48c48759d713a288685303bc6535ee6a7a5028d2d93e85",
+          "upstream_path": "dicom/CT/1-090.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-090.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-091.dcm",
+          "sha256": "db8118fd669c8f42dfd7c09b989f3cf29d12b650a174d16d2c2a86f1e0b0d3a0",
+          "upstream_path": "dicom/CT/1-091.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-091.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-092.dcm",
+          "sha256": "4e369a802ed99ea4d82b0770ba4dbbc7b0ef94221406072d0df6325c6926323f",
+          "upstream_path": "dicom/CT/1-092.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-092.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-093.dcm",
+          "sha256": "36e923fd8b5f95df84f0eb0a788ff01ee2a1723b59739b2e5e0f692345684a13",
+          "upstream_path": "dicom/CT/1-093.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-093.dcm?download=true"
+        },
+        {
+          "bytes": 525508,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-094.dcm",
+          "sha256": "0f17cdd99c714a7c14e8eff806cd50369bf184c191a95c3a9ab562f5b89ba0a8",
+          "upstream_path": "dicom/CT/1-094.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-094.dcm?download=true"
+        },
+        {
+          "bytes": 525504,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-095.dcm",
+          "sha256": "dc960c0039fab192e5125301f9cd950cfe6cf722726140c459ef18d570da5638",
+          "upstream_path": "dicom/CT/1-095.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-095.dcm?download=true"
+        },
+        {
+          "bytes": 525504,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-096.dcm",
+          "sha256": "d73dd7b30b82afa709bce70cc9458bbdcbdf556effef65eb8f4c06008d981d07",
+          "upstream_path": "dicom/CT/1-096.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-096.dcm?download=true"
+        },
+        {
+          "bytes": 525504,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-097.dcm",
+          "sha256": "4dd854ffdc0206e5059718656712883b5e390b76a86c427d08527de2b45e98fd",
+          "upstream_path": "dicom/CT/1-097.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-097.dcm?download=true"
+        },
+        {
+          "bytes": 525504,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-098.dcm",
+          "sha256": "b369b3e5d14a64c1176956f733d7958b3363c4eda8e73701d2ee13d0ca19c1e4",
+          "upstream_path": "dicom/CT/1-098.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-098.dcm?download=true"
+        },
+        {
+          "bytes": 525504,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-099.dcm",
+          "sha256": "8128449747133cf71cac174f9b775584a90b2a0d3c134629e1d985e6bd873ea6",
+          "upstream_path": "dicom/CT/1-099.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-099.dcm?download=true"
+        },
+        {
+          "bytes": 525510,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-100.dcm",
+          "sha256": "7c7f34e4d8f7193f0a13dea01ceec7bf831783aec064554cee6679dbe6654c0e",
+          "upstream_path": "dicom/CT/1-100.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-100.dcm?download=true"
+        },
+        {
+          "bytes": 525510,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-101.dcm",
+          "sha256": "a2c8b44a12d773cc033fdde822fa2ba489d9649f5c2f235fd272dd60ac98977e",
+          "upstream_path": "dicom/CT/1-101.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-101.dcm?download=true"
+        },
+        {
+          "bytes": 525510,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-102.dcm",
+          "sha256": "7b89813e501e4c5d7b74567edb4c486af919ed5f88c1916f0017c5d3ef7b3c0f",
+          "upstream_path": "dicom/CT/1-102.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-102.dcm?download=true"
+        },
+        {
+          "bytes": 525510,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-103.dcm",
+          "sha256": "ee30461bd435d76e2588120d436729841f9a3363a8aa1d39aeb7648d1bf93255",
+          "upstream_path": "dicom/CT/1-103.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-103.dcm?download=true"
+        },
+        {
+          "bytes": 525510,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-104.dcm",
+          "sha256": "b11efb9a0b64c08e035530a6435b2c24ec44251d970708dbb6f4192f093018b3",
+          "upstream_path": "dicom/CT/1-104.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-104.dcm?download=true"
+        },
+        {
+          "bytes": 525510,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-105.dcm",
+          "sha256": "e33bbe4623e115612c83f0a1fe9886e1d72ea27500921d5d04379a0bc51b805b",
+          "upstream_path": "dicom/CT/1-105.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-105.dcm?download=true"
+        },
+        {
+          "bytes": 525510,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-106.dcm",
+          "sha256": "de5d33df50d4444a5ca1b6f5d2ff99c25decbe16fe3dd5b30debf7f07757ddf9",
+          "upstream_path": "dicom/CT/1-106.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-106.dcm?download=true"
+        },
+        {
+          "bytes": 525510,
+          "path": "fixtures/downloaded/dosemetrics-data/CT/1-107.dcm",
+          "sha256": "f98272b28f814ac9d9996d61c09a0e97333aa9c509c22b5346d3baa618389a3d",
+          "upstream_path": "dicom/CT/1-107.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/CT/1-107.dcm?download=true"
+        },
+        {
+          "bytes": 7106732,
+          "path": "fixtures/downloaded/dosemetrics-data/RTDOSE/RD_1.dcm",
+          "sha256": "8349591026bc39ff4ee496e55e70ceea044ffe0ca3925b9998a768707fe8ba0d",
+          "upstream_path": "dicom/RTDOSE/RD_1.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/RTDOSE/RD_1.dcm?download=true"
+        },
+        {
+          "bytes": 7106732,
+          "path": "fixtures/downloaded/dosemetrics-data/RTDOSE/RD_2.dcm",
+          "sha256": "2366bfe8ed1b6c67a3b790697330fad25ad9023be7ef1d545b62f3de212b4cd7",
+          "upstream_path": "dicom/RTDOSE/RD_2.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/RTDOSE/RD_2.dcm?download=true"
+        },
+        {
+          "bytes": 7106742,
+          "path": "fixtures/downloaded/dosemetrics-data/RTDOSE/RD_3.dcm",
+          "sha256": "eb9668d9b76deca2ca6f9006e4320485d0d757c7d84b2c87912478a99089d020",
+          "upstream_path": "dicom/RTDOSE/RD_3.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/RTDOSE/RD_3.dcm?download=true"
+        },
+        {
+          "bytes": 494192,
+          "path": "fixtures/downloaded/dosemetrics-data/RTPLAN/RP_1.dcm",
+          "sha256": "a8eb4883a2b1ec51290fa61ab9fc7fdc2d4c1a8fdc824bc721c05d938e363796",
+          "upstream_path": "dicom/RTPLAN/RP_1.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/RTPLAN/RP_1.dcm?download=true"
+        },
+        {
+          "bytes": 1600338,
+          "path": "fixtures/downloaded/dosemetrics-data/RTPLAN/RP_2.dcm",
+          "sha256": "65bb4c035c2cd32276c052329aef792cee3e23d500d49cf306887714146e8a6d",
+          "upstream_path": "dicom/RTPLAN/RP_2.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/RTPLAN/RP_2.dcm?download=true"
+        },
+        {
+          "bytes": 816438,
+          "path": "fixtures/downloaded/dosemetrics-data/RTPLAN/RP_3.dcm",
+          "sha256": "e0ef51107ac6a6b0a18b70ef9da19914ee440cc25b17792b24031963ac45fb82",
+          "upstream_path": "dicom/RTPLAN/RP_3.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/RTPLAN/RP_3.dcm?download=true"
+        },
+        {
+          "bytes": 2515514,
+          "path": "fixtures/downloaded/dosemetrics-data/RTSTRUCT/RS_1.dcm",
+          "sha256": "aaddf00b5c6a5691aeb6b9cf18006d4fb9e7ce68c23db448cc7f592c750aa120",
+          "upstream_path": "dicom/RTSTRUCT/RS_1.dcm",
+          "url": "https://huggingface.co/datasets/contouraid/dosemetrics-data/resolve/839ceab7ba71766265fd6a637fe799341bb0364f/dicom/RTSTRUCT/RS_1.dcm?download=true"
+        }
+      ],
+      "license": "CC-BY-NC-ND-4.0",
+      "name": "dosemetrics-data",
+      "redistribution": "not committed; downloaded from the cited upstream revision",
+      "repository": "https://huggingface.co/datasets/contouraid/dosemetrics-data",
+      "revision": "839ceab7ba71766265fd6a637fe799341bb0364f"
+    }
+  ],
+  "total_bytes": 95775568,
+  "total_files": 121
+}

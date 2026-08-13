@@ -7,21 +7,25 @@ mirror the RADIUM manuscript:
 * rt_feature: extracted object attributes linked to each occurrence
 
 The implementation is intentionally conservative. It preserves source values,
-uses local placeholder concept IDs, and emits CSV files suitable for inspection
-or loading into a relational database. It is a reference implementation, not a
-production clinical ETL system.
+uses versioned non-standard extension concepts, and emits CSV and JSON artifacts
+suitable for validation or loading into a relational database. It is a reference
+implementation, not a production clinical ETL system.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import logging
+import os
+import time
 import warnings
 from collections import Counter
 from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Iterator
 from zipfile import ZipFile
 
 import pandas as pd
@@ -37,9 +41,11 @@ import pydicom
 
 
 LOGGER = logging.getLogger("radium")
+VOCABULARY_VERSION = "RADIUM-0.2.0"
+CUSTOM_CONCEPT_START = 2_000_000_001
 
 
-CONCEPT_IDS: dict[str, int] = {
+_LEGACY_CONCEPT_IDS: dict[str, int] = {
     # DICOM modalities and occurrence classes
     "RTPLAN": 1000,
     "RTDOSE": 1001,
@@ -159,6 +165,29 @@ CONCEPT_IDS: dict[str, int] = {
     "REVIEWER_NAME": 1621,
 }
 
+# OHDSI reserves identifiers above 2 billion for locally created concepts.
+# RADIUM concepts are deliberately non-standard extensions until they complete
+# external vocabulary governance; source values are retained for auditability.
+CONCEPT_IDS: dict[str, int] = {
+    concept_name: CUSTOM_CONCEPT_START + index
+    for index, (concept_name, _) in enumerate(
+        sorted(_LEGACY_CONCEPT_IDS.items(), key=lambda item: item[1])
+    )
+}
+SUPPORTED_MODALITIES = {
+    "RTPLAN",
+    "RTDOSE",
+    "RTSTRUCT",
+    "RTIMAGE",
+    "CT",
+    "MR",
+    "RTRECORD",
+    "REG",
+    "SR",
+    "XA",
+    "OT",
+}
+
 
 RT_OCCURRENCE_COLUMNS = [
     "rt_occurrence_id",
@@ -168,7 +197,9 @@ RT_OCCURRENCE_COLUMNS = [
     "rt_start_datetime",
     "rt_end_datetime",
     "rt_type_concept_id",
+    "rt_source_concept_id",
     "rt_source_value",
+    "source_object_uid",
     "source_file",
 ]
 
@@ -182,6 +213,8 @@ RT_FEATURE_COLUMNS = [
     "value_as_number",
     "value_as_concept_id",
     "unit_concept_id",
+    "feature_source_concept_id",
+    "unit_source_concept_id",
     "feature_date",
     "feature_datetime",
     "feature_type_concept_id",
@@ -197,16 +230,34 @@ CONCEPT_COLUMNS = [
     "vocabulary_id",
     "concept_class_id",
     "standard_concept",
+    "concept_code",
+    "valid_start_date",
+    "valid_end_date",
+    "invalid_reason",
+    "vocabulary_version",
+]
+
+PROCESSING_REPORT_COLUMNS = [
+    "source_file",
+    "status",
+    "reason",
+    "read_mode",
+    "mapping_status",
+    "modality",
+    "sop_instance_uid",
+    "occurrence_rows",
+    "feature_rows",
+    "elapsed_ms",
 ]
 
 
 @dataclass(frozen=True)
 class ExtractionContext:
     source_file: str
-    hash_salt: str = "radium"
+    hash_salt: str
 
 
-def stable_id(*parts: Any, salt: str = "radium") -> int:
+def stable_id(*parts: Any, salt: str) -> int:
     """Generate a stable positive integer ID from source identifiers."""
     payload = "|".join("" if part is None else str(part) for part in parts)
     digest = hashlib.sha256(f"{salt}|{payload}".encode("utf-8")).hexdigest()
@@ -249,33 +300,107 @@ def get_value(ds: pydicom.Dataset, keyword: str, default: Any = None) -> Any:
     return getattr(ds, keyword, default)
 
 
+def format_dicom_date(value: Any) -> str | None:
+    raw = stringify(value)
+    if not raw or len(raw) < 8 or not raw[:8].isdigit():
+        return raw
+    return f"{raw[:4]}-{raw[4:6]}-{raw[6:8]}"
+
+
+def format_dicom_time(value: Any) -> str | None:
+    raw = stringify(value)
+    if not raw:
+        return None
+    compact = raw.replace(":", "")
+    whole, separator, fraction = compact.partition(".")
+    if not whole.isdigit():
+        return raw
+    padded = whole.ljust(6, "0")
+    formatted = f"{padded[:2]}:{padded[2:4]}:{padded[4:6]}"
+    return f"{formatted}.{fraction}" if separator else formatted
+
+
 def dicom_datetime(ds: pydicom.Dataset) -> str | None:
     date = get_value(ds, "StudyDate") or get_value(ds, "SeriesDate") or get_value(ds, "ContentDate")
     time = get_value(ds, "StudyTime") or get_value(ds, "SeriesTime") or get_value(ds, "ContentTime")
     if not date:
         return None
-    return f"{date}{time or ''}"
+    formatted_date = format_dicom_date(date)
+    formatted_time = format_dicom_time(time)
+    if not formatted_time:
+        return formatted_date
+    timezone_offset = stringify(get_value(ds, "TimezoneOffsetFromUTC"))
+    timezone_suffix = ""
+    if timezone_offset and len(timezone_offset) == 5 and timezone_offset[0] in "+-":
+        timezone_suffix = f"{timezone_offset[:3]}:{timezone_offset[3:]}"
+    return f"{formatted_date}T{formatted_time}{timezone_suffix}"
 
 
 def dicom_date(ds: pydicom.Dataset) -> str | None:
-    return get_value(ds, "StudyDate") or get_value(ds, "SeriesDate") or get_value(ds, "ContentDate")
+    value = get_value(ds, "StudyDate") or get_value(ds, "SeriesDate") or get_value(ds, "ContentDate")
+    return format_dicom_date(value)
 
 
-def read_dicom_file(path: Path, *, stop_before_pixels: bool = True) -> pydicom.Dataset:
-    if path.suffix.lower() == ".zip":
-        with ZipFile(path, "r") as archive:
-            for member in archive.namelist():
-                if member.endswith("/"):
-                    continue
-                with archive.open(member) as dicom_file:
-                    return pydicom.dcmread(
-                        dicom_file,
-                        force=True,
-                        stop_before_pixels=stop_before_pixels,
-                    )
-        raise ValueError(f"No file entries found in archive: {path}")
+def read_dicom_stream(stream: Any, *, stop_before_pixels: bool = True) -> pydicom.Dataset:
+    """Read Part 10 or a recognizable raw DICOM dataset.
 
-    return pydicom.dcmread(path, force=True, stop_before_pixels=stop_before_pixels)
+    A forced read is accepted only when core DICOM identity attributes are
+    present, preventing arbitrary files from being treated as DICOM objects.
+    """
+    try:
+        dataset = pydicom.dcmread(stream, force=False, stop_before_pixels=stop_before_pixels)
+        dataset.__dict__["_radium_read_mode"] = "part10"
+        return dataset
+    except Exception as strict_error:
+        if hasattr(stream, "seek"):
+            stream.seek(0)
+        dataset = pydicom.dcmread(stream, force=True, stop_before_pixels=stop_before_pixels)
+        recognizable = sum(
+            hasattr(dataset, keyword)
+            for keyword in ("SOPClassUID", "SOPInstanceUID", "Modality")
+        )
+        if recognizable < 2:
+            raise strict_error
+        dataset.__dict__["_radium_read_mode"] = "raw_dataset"
+        return dataset
+
+
+def iter_dicom_inputs(
+    path: Path,
+    *,
+    source_root: Path,
+    stop_before_pixels: bool = True,
+) -> Iterator[tuple[str, pydicom.Dataset | None, Exception | None]]:
+    """Yield every readable member represented by a candidate path.
+
+    ZIP member names are normalized to POSIX-style relative provenance tokens.
+    The caller records individual member failures rather than losing the archive.
+    """
+    relative_path = path.resolve().relative_to(source_root.resolve()).as_posix()
+    if path.suffix.lower() != ".zip":
+        try:
+            yield relative_path, read_dicom_stream(
+                path, stop_before_pixels=stop_before_pixels
+            ), None
+        except Exception as exc:
+            yield relative_path, None, exc
+        return
+
+    with ZipFile(path, "r") as archive:
+        members = sorted(member for member in archive.namelist() if not member.endswith("/"))
+        if not members:
+            raise ValueError("empty_zip_archive")
+        for member in members:
+            source_token = f"{relative_path}!{Path(member).as_posix()}"
+            try:
+                payload = archive.read(member)
+                yield (
+                    source_token,
+                    read_dicom_stream(BytesIO(payload), stop_before_pixels=stop_before_pixels),
+                    None,
+                )
+            except Exception as exc:
+                yield source_token, None, exc
 
 
 def iter_candidate_files(input_dir: Path, *, recursive: bool) -> Iterable[Path]:
@@ -302,11 +427,15 @@ def occurrence_from_dataset(ds: pydicom.Dataset, context: ExtractionContext) -> 
         "rt_occurrence_id": stable_id(sop_instance_uid, salt=context.hash_salt),
         "person_id": stable_id(patient_id, salt=context.hash_salt),
         "visit_occurrence_id": stable_id(*visit_key, salt=context.hash_salt),
-        "rt_concept_id": CONCEPT_IDS.get(modality, CONCEPT_IDS["UNKNOWN_MODALITY"]),
+        "rt_concept_id": 0,
         "rt_start_datetime": dicom_datetime(ds),
         "rt_end_datetime": dicom_datetime(ds),
         "rt_type_concept_id": 0,
+        "rt_source_concept_id": CONCEPT_IDS.get(
+            modality, CONCEPT_IDS["UNKNOWN_MODALITY"]
+        ),
         "rt_source_value": modality,
+        "source_object_uid": stringify(get_value(ds, "SOPInstanceUID")),
         "source_file": context.source_file,
     }
 
@@ -333,12 +462,14 @@ def feature_row(
             salt=context.hash_salt,
         ),
         "rt_occurrence_id": occurrence_id,
-        "feature_concept_id": concept_id,
+        "feature_concept_id": 0,
         "feature_concept_name": concept_name,
         "value_as_string": stringify(value),
         "value_as_number": numeric_value(value),
         "value_as_concept_id": value_as_concept_id,
-        "unit_concept_id": unit_concept_id,
+        "unit_concept_id": 0 if unit_concept_id is not None else None,
+        "feature_source_concept_id": concept_id,
+        "unit_source_concept_id": unit_concept_id,
         "feature_date": dicom_date(ds),
         "feature_datetime": dicom_datetime(ds),
         "feature_type_concept_id": 0,
@@ -398,12 +529,9 @@ def extract_common_metadata(
             ("SoftwareVersions", "SOFTWARE_VERSIONS", None),
             ("InstitutionName", "INSTITUTION_NAME", None),
             ("InstitutionalDepartmentName", "INSTITUTIONAL_DEPARTMENT_NAME", None),
-            ("ReferringPhysicianName", "REFERRING_PHYSICIAN_NAME", None),
-            ("OperatorsName", "OPERATORS_NAME", None),
             ("ApprovalStatus", "APPROVAL_STATUS", None),
             ("ReviewDate", "REVIEW_DATE", None),
             ("ReviewTime", "REVIEW_TIME", None),
-            ("ReviewerName", "REVIEWER_NAME", None),
         ],
     )
     return features
@@ -432,6 +560,7 @@ def extract_rt_plan(
         ],
     )
 
+    beam_metersets: dict[str, Any] = {}
     for group_index, group in enumerate(get_value(ds, "FractionGroupSequence", []) or []):
         for keyword, concept_name, unit in [
             ("FractionGroupNumber", "FRACTION_GROUP_NUMBER", None),
@@ -452,6 +581,10 @@ def extract_rt_plan(
                         source_value=keyword,
                     )
                 )
+        for referenced_beam in get_value(group, "ReferencedBeamSequence", []) or []:
+            referenced_number = stringify(get_value(referenced_beam, "ReferencedBeamNumber"))
+            if referenced_number is not None and hasattr(referenced_beam, "BeamMeterset"):
+                beam_metersets[referenced_number] = get_value(referenced_beam, "BeamMeterset")
 
     for beam_index, beam in enumerate(get_value(ds, "BeamSequence", []) or []):
         beam_number = get_value(beam, "BeamNumber", beam_index + 1)
@@ -463,7 +596,6 @@ def extract_rt_plan(
             ("BeamType", "BEAM_TYPE", None),
             ("TreatmentMachineName", "TREATMENT_MACHINE", None),
             ("PrimaryDosimeterUnit", "PRIMARY_DOSIMETER_UNIT", None),
-            ("FinalCumulativeMetersetWeight", "BEAM_MU", "MU"),
             ("NumberOfControlPoints", "NUMBER_OF_CONTROL_POINTS", None),
         ]:
             if hasattr(beam, keyword):
@@ -479,6 +611,21 @@ def extract_rt_plan(
                         source_value=keyword,
                     )
                 )
+
+        beam_meterset = beam_metersets.get(stringify(beam_number))
+        if beam_meterset is not None:
+            features.append(
+                feature_row(
+                    ds,
+                    context,
+                    "BEAM_MU",
+                    beam_meterset,
+                    occurrence_id=occurrence_id,
+                    row_key=f"BeamSequence[{beam_number}].BeamMeterset",
+                    unit_concept_name="MU",
+                    source_value="FractionGroupSequence.ReferencedBeamSequence.BeamMeterset",
+                )
+            )
 
         for cp_index, cp in enumerate(get_value(beam, "ControlPointSequence", []) or []):
             for keyword, concept_name in [
@@ -753,34 +900,149 @@ def process_dicom_files(
     *,
     recursive: bool = False,
     include_unknown: bool = True,
-    hash_salt: str = "radium",
-) -> tuple[pd.DataFrame, pd.DataFrame, Counter[str]]:
+    hash_salt: str,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, Counter[str]]:
     occurrences: list[dict[str, Any]] = []
     features: list[dict[str, Any]] = []
     modality_counts: Counter[str] = Counter()
+    processing_rows: list[dict[str, Any]] = []
+    seen_sop_uids: set[str] = set()
 
-    for path in iter_candidate_files(input_dir, recursive=recursive):
+    for path in sorted(iter_candidate_files(input_dir, recursive=recursive)):
         try:
-            ds = read_dicom_file(path)
+            inputs = iter_dicom_inputs(path, source_root=input_dir)
         except Exception as exc:
-            LOGGER.debug("Skipping non-DICOM or unreadable file %s: %s", path, exc)
+            source_file = path.resolve().relative_to(input_dir.resolve()).as_posix()
+            processing_rows.append(processing_report_row(source_file, "failed", exc))
             continue
 
-        modality = get_value(ds, "Modality", "UNKNOWN_MODALITY")
-        if not include_unknown and modality not in CONCEPT_IDS:
+        try:
+            input_items = list(inputs)
+        except Exception as exc:
+            source_file = path.resolve().relative_to(input_dir.resolve()).as_posix()
+            processing_rows.append(processing_report_row(source_file, "failed", exc))
             continue
 
-        context = ExtractionContext(source_file=str(path), hash_salt=hash_salt)
-        occurrence = occurrence_from_dataset(ds, context)
-        occurrence_id = occurrence["rt_occurrence_id"]
+        for source_file, ds, read_error in input_items:
+            started = time.perf_counter()
+            if read_error is not None or ds is None:
+                processing_rows.append(
+                    processing_report_row(
+                        source_file,
+                        "failed",
+                        read_error or ValueError("unreadable_dicom"),
+                        read_mode="unreadable",
+                        elapsed_ms=(time.perf_counter() - started) * 1000,
+                    )
+                )
+                continue
+            modality = stringify(get_value(ds, "Modality")) or "UNKNOWN_MODALITY"
+            sop_uid = stringify(get_value(ds, "SOPInstanceUID"))
+            if not sop_uid:
+                processing_rows.append(
+                    processing_report_row(
+                        source_file,
+                        "failed",
+                        ValueError("missing_required_SOPInstanceUID"),
+                        read_mode=ds.__dict__.get("_radium_read_mode", "unknown"),
+                        modality=modality,
+                        elapsed_ms=(time.perf_counter() - started) * 1000,
+                    )
+                )
+                continue
+            if sop_uid in seen_sop_uids:
+                processing_rows.append(
+                    processing_report_row(
+                        source_file,
+                        "failed",
+                        ValueError("duplicate_SOPInstanceUID"),
+                        read_mode=ds.__dict__.get("_radium_read_mode", "unknown"),
+                        modality=modality,
+                        sop_instance_uid=sop_uid,
+                        elapsed_ms=(time.perf_counter() - started) * 1000,
+                    )
+                )
+                continue
+            if not include_unknown and modality not in SUPPORTED_MODALITIES:
+                processing_rows.append(
+                    processing_report_row(
+                        source_file,
+                        "excluded",
+                        ValueError("unsupported_modality"),
+                        read_mode=ds.__dict__.get("_radium_read_mode", "unknown"),
+                        mapping_status="unmapped",
+                        modality=modality,
+                        sop_instance_uid=sop_uid,
+                        elapsed_ms=(time.perf_counter() - started) * 1000,
+                    )
+                )
+                continue
 
-        occurrences.append(occurrence)
-        features.extend(extract_features(ds, context, occurrence_id))
-        modality_counts[modality] += 1
+            context = ExtractionContext(source_file=source_file, hash_salt=hash_salt)
+            occurrence = occurrence_from_dataset(ds, context)
+            occurrence_id = occurrence["rt_occurrence_id"]
+            extracted_features = extract_features(ds, context, occurrence_id)
 
-    occurrences_df = pd.DataFrame(occurrences, columns=RT_OCCURRENCE_COLUMNS)
-    features_df = pd.DataFrame(features, columns=RT_FEATURE_COLUMNS)
-    return occurrences_df, features_df, modality_counts
+            occurrences.append(occurrence)
+            features.extend(extracted_features)
+            seen_sop_uids.add(sop_uid)
+            modality_counts[modality] += 1
+            processing_rows.append(
+                processing_report_row(
+                    source_file,
+                    "processed",
+                    read_mode=ds.__dict__.get("_radium_read_mode", "unknown"),
+                    mapping_status=(
+                        "mapped" if modality in SUPPORTED_MODALITIES else "unmapped"
+                    ),
+                    modality=modality,
+                    sop_instance_uid=sop_uid,
+                    occurrence_rows=1,
+                    feature_rows=len(extracted_features),
+                    elapsed_ms=(time.perf_counter() - started) * 1000,
+                )
+            )
+
+    occurrences_df = pd.DataFrame(occurrences, columns=RT_OCCURRENCE_COLUMNS).sort_values(
+        ["rt_occurrence_id"], ignore_index=True
+    )
+    features_df = pd.DataFrame(features, columns=RT_FEATURE_COLUMNS).sort_values(
+        ["rt_occurrence_id", "rt_feature_id"], ignore_index=True
+    )
+    processing_df = pd.DataFrame(processing_rows, columns=PROCESSING_REPORT_COLUMNS).sort_values(
+        ["source_file"], ignore_index=True
+    )
+    return occurrences_df, features_df, processing_df, modality_counts
+
+
+def processing_report_row(
+    source_file: str,
+    status: str,
+    error: Exception | None = None,
+    *,
+    read_mode: str | None = None,
+    mapping_status: str | None = None,
+    modality: str | None = None,
+    sop_instance_uid: str | None = None,
+    occurrence_rows: int = 0,
+    feature_rows: int = 0,
+    elapsed_ms: float | None = None,
+) -> dict[str, Any]:
+    reason = ""
+    if error is not None:
+        reason = str(error) or error.__class__.__name__
+    return {
+        "source_file": source_file,
+        "status": status,
+        "reason": reason,
+        "read_mode": read_mode,
+        "mapping_status": mapping_status,
+        "modality": modality,
+        "sop_instance_uid": sop_instance_uid,
+        "occurrence_rows": occurrence_rows,
+        "feature_rows": feature_rows,
+        "elapsed_ms": round(elapsed_ms or 0.0, 6),
+    }
 
 
 def write_outputs(
@@ -789,10 +1051,24 @@ def write_outputs(
     output_dir: Path,
     *,
     include_concepts: bool = False,
+    processing_df: pd.DataFrame | None = None,
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     occurrences_df.to_csv(output_dir / "rt_occurrences.csv", index=False)
     features_df.to_csv(output_dir / "rt_features.csv", index=False)
+    if processing_df is not None:
+        processing_df.to_csv(output_dir / "processing_report.csv", index=False)
+        summary = {
+            "input_candidates": int(len(processing_df)),
+            "processed": int((processing_df["status"] == "processed").sum()),
+            "failed": int((processing_df["status"] == "failed").sum()),
+            "excluded": int((processing_df["status"] == "excluded").sum()),
+            "rt_occurrence_rows": int(len(occurrences_df)),
+            "rt_feature_rows": int(len(features_df)),
+        }
+        (output_dir / "processing_summary.json").write_text(
+            json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
     if include_concepts:
         concept_vocabulary_dataframe().to_csv(output_dir / "radium_concepts.csv", index=False)
 
@@ -829,8 +1105,13 @@ def concept_vocabulary_dataframe() -> pd.DataFrame:
             "concept_name": concept_name,
             "domain_id": concept_domain(concept_name),
             "vocabulary_id": "RADIUM",
-            "concept_class_id": "Local extension",
-            "standard_concept": "S",
+            "concept_class_id": "Non-standard extension",
+            "standard_concept": "",
+            "concept_code": concept_name,
+            "valid_start_date": "2026-08-12",
+            "valid_end_date": "2099-12-31",
+            "invalid_reason": "",
+            "vocabulary_version": VOCABULARY_VERSION,
         }
         for concept_name, concept_id in sorted(CONCEPT_IDS.items(), key=lambda item: item[1])
     ]
@@ -841,6 +1122,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Extract DICOM-RT metadata into RADIUM rt_occurrence and rt_feature CSV tables.",
     )
+    parser.add_argument("--version", action="version", version=VOCABULARY_VERSION)
     parser.add_argument(
         "input_dir",
         type=Path,
@@ -866,8 +1148,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--hash-salt",
-        default="radium",
-        help="Salt used for stable hashed identifiers. Set per institution for privacy.",
+        default=None,
+        help="Required salt for stable pseudonymous identifiers. May also be supplied as RADIUM_HASH_SALT.",
     )
     parser.add_argument(
         "-v",
@@ -892,16 +1174,32 @@ def main() -> None:
         format="%(levelname)s: %(message)s",
     )
 
-    occurrences_df, features_df, modality_counts = process_dicom_files(
+    hash_salt = args.hash_salt or os.environ.get("RADIUM_HASH_SALT")
+    if not hash_salt:
+        parser.error("--hash-salt or RADIUM_HASH_SALT is required; do not use a shared default salt")
+
+    occurrences_df, features_df, processing_df, modality_counts = process_dicom_files(
         args.input_dir,
         recursive=args.recursive,
         include_unknown=not args.exclude_unknown,
-        hash_salt=args.hash_salt,
+        hash_salt=hash_salt,
     )
-    write_outputs(occurrences_df, features_df, args.output_dir, include_concepts=args.write_concepts)
+    write_outputs(
+        occurrences_df,
+        features_df,
+        args.output_dir,
+        include_concepts=args.write_concepts,
+        processing_df=processing_df,
+    )
 
     LOGGER.info("Wrote %s rt_occurrence rows", len(occurrences_df))
     LOGGER.info("Wrote %s rt_feature rows", len(features_df))
+    LOGGER.info(
+        "Inputs: processed=%s, failed=%s, excluded=%s",
+        int((processing_df["status"] == "processed").sum()),
+        int((processing_df["status"] == "failed").sum()),
+        int((processing_df["status"] == "excluded").sum()),
+    )
     if modality_counts:
         LOGGER.info(
             "Modalities: %s",
