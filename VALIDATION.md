@@ -1,6 +1,6 @@
 # RADIUM Validation Report
 
-## Overall assessment: Ready to share with stated limitations
+## Summary
 
 The reference extractor processed all **121 public
 DICOM objects** and **9 of 13 synthetic logical
@@ -13,8 +13,8 @@ protected institutional source data.
 - Public sources: pydicom, dicompyler-core, and DoseMetrics, each pinned by
   immutable revision and SHA-256 checksum in `validation/fixture_manifest.json`.
 - Synthetic edge cases: RTIMAGE coverage, missing optional attributes, a missing
-  SOP Instance UID, corrupted inputs, duplicate SOP Instance UIDs, an unknown
-  modality, an extensionless object, and a ZIP containing two valid and one
+  SOP Instance UID, corrupted inputs, duplicate SOP Instance UIDs, an
+  unsupported-by-RADIUM modality (US), an extensionless object, and a ZIP containing two valid and one
   invalid member.
 - Processed modalities: CT=110, MR=2, RTDOSE=6, RTIMAGE=1, RTPLAN=6, RTSTRUCT=4, US=1.
 - Named commercial manufacturers represented in source metadata:
@@ -36,9 +36,9 @@ protected institutional source data.
 | Deterministic reruns | 3/3 |
 | Plan-fraction example query | 1 expected row; intent CURATIVE, 30 fractions |
 | Dose-by-ROI example query | 9/9 ROI mean doses equal to the DICOM values |
-| Median end-to-end runtime | 1.03 s over 5 runs |
-| Median throughput | 130 logical inputs/s |
-| Median peak RSS | 98 MiB |
+| Median end-to-end runtime | 1.0 s over 5 runs |
+| Median throughput | about 130 logical inputs/s |
+| Median peak RSS | about 98 MiB |
 
 Results are descriptive counts and proportions from a deterministic conformance
 evaluation of a purposively assembled corpus, and they describe that corpus. No
@@ -54,21 +54,11 @@ functions. Serialized values required exact equality and numeric
 projections an absolute difference of at most `1e-06`. Three runs
 produced the same canonical hashes for occurrence and feature outputs.
 
-## Required limitations
+## Scope
 
-- The public corpus is curated, not a probability sample of clinical practice,
-  and does not establish multi-institutional deployment or universal vendor
-  coverage.
-- RTIMAGE is represented by a synthetic fixture, not a clinical
-  vendor export.
-- Manufacturer labels in public examples show limited technical diversity; they
-  do not establish independent institutional validation.
-- Validation covers metadata extraction and relational integrity, not pixel-dose
-  recalculation, clinical outcome validity, treatment-system write-back,
-  production database scalability, or regulatory-grade de-identification.
-- RADIUM extension concepts are non-standard local concepts pending external
-  vocabulary governance. Hashing identifiers is pseudonymization, not complete
-  de-identification.
+The results describe the pinned public and synthetic corpus. The evaluation
+covers metadata extraction and relational integrity. RADIUM extension concepts
+are local non-standard concepts, and identifier hashing is pseudonymization.
 
 ## Reproducibility environment
 

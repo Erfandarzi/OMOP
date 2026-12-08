@@ -730,7 +730,7 @@ def human_report(results: dict[str, Any]) -> str:
     )
     return f"""# RADIUM Validation Report
 
-## Overall assessment: Ready to share with stated limitations
+## Summary
 
 The reference extractor processed all **{corpus['public_logical_inputs']} public
 DICOM objects** and **{corpus['synthetic_processed']} of 13 synthetic logical
@@ -743,8 +743,8 @@ protected institutional source data.
 - Public sources: pydicom, dicompyler-core, and DoseMetrics, each pinned by
   immutable revision and SHA-256 checksum in `validation/fixture_manifest.json`.
 - Synthetic edge cases: RTIMAGE coverage, missing optional attributes, a missing
-  SOP Instance UID, corrupted inputs, duplicate SOP Instance UIDs, an unknown
-  modality, an extensionless object, and a ZIP containing two valid and one
+  SOP Instance UID, corrupted inputs, duplicate SOP Instance UIDs, an
+  unsupported-by-RADIUM modality (US), an extensionless object, and a ZIP containing two valid and one
   invalid member.
 - Processed modalities: {modalities}.
 - Named commercial manufacturers represented in source metadata:
@@ -766,9 +766,9 @@ protected institutional source data.
 | Deterministic reruns | {results['reproducibility']['identical_runs']}/{results['reproducibility']['runs']} |
 | Plan-fraction example query | {results['query_validation']['rows']} expected row; intent CURATIVE, 30 fractions |
 | Dose-by-ROI example query | {results['dose_roi_query_validation']['rois_matched']}/{results['dose_roi_query_validation']['rois_checked']} ROI mean doses equal to the DICOM values |
-| Median end-to-end runtime | {performance['median_duration_seconds']:.2f} s over {performance['repetitions']} runs |
-| Median throughput | {performance['median_throughput_inputs_per_second']:.0f} logical inputs/s |
-| Median peak RSS | {performance['median_peak_rss_mib']:.0f} MiB |
+| Median end-to-end runtime | {performance['median_duration_seconds']:.1f} s over {performance['repetitions']} runs |
+| Median throughput | about {performance['median_throughput_inputs_per_second']:.0f} logical inputs/s |
+| Median peak RSS | about {performance['median_peak_rss_mib']:.0f} MiB |
 
 Results are descriptive counts and proportions from a deterministic conformance
 evaluation of a purposively assembled corpus, and they describe that corpus. No
@@ -784,21 +784,11 @@ functions. Serialized values required exact equality and numeric
 projections an absolute difference of at most `{NUMERIC_TOLERANCE}`. Three runs
 produced the same canonical hashes for occurrence and feature outputs.
 
-## Required limitations
+## Scope
 
-- The public corpus is curated, not a probability sample of clinical practice,
-  and does not establish multi-institutional deployment or universal vendor
-  coverage.
-- RTIMAGE is represented by a synthetic fixture, not a clinical
-  vendor export.
-- Manufacturer labels in public examples show limited technical diversity; they
-  do not establish independent institutional validation.
-- Validation covers metadata extraction and relational integrity, not pixel-dose
-  recalculation, clinical outcome validity, treatment-system write-back,
-  production database scalability, or regulatory-grade de-identification.
-- RADIUM extension concepts are non-standard local concepts pending external
-  vocabulary governance. Hashing identifiers is pseudonymization, not complete
-  de-identification.
+The results describe the pinned public and synthetic corpus. The evaluation
+covers metadata extraction and relational integrity. RADIUM extension concepts
+are local non-standard concepts, and identifier hashing is pseudonymization.
 
 ## Reproducibility environment
 

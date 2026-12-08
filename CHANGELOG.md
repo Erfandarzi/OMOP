@@ -6,14 +6,12 @@
   also used to key `rt_feature_id`. Feature identifiers differ from 0.2.0.
 - Export ReferencedBeamNumber (new concept `REFERENCED_BEAM_NUMBER`) and the
   ReferencedROINumber of ROI observations and ROI contour items.
-- Beam meterset is kept for every fraction group instead of the last one.
+- Beam meterset is kept per fraction group.
 - DVH dose statistics take their source unit from the DVH item's DoseUnits.
-- Feature identifiers stay unique when one ROI has several observations.
 - `domain_id` and `concept_class_id` fit the OMOP CDM v5.4 20-character limit.
 - The reference oracle matches on the item-indexed path; harness reports counts
   and proportions without confidence intervals.
 - The dose-outcome example selects a named ROI and is executed in validation.
-- Fixed a TypeError in `tag_analyze.py`.
 
 ## 0.2.0-r2 - 2026-08-12
 
