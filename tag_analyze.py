@@ -19,7 +19,7 @@ def analyze_tags(input_dir: Path, recursive: bool = False) -> Counter:
     tag_summary: Counter = Counter()
     modality_summary: Counter = Counter()
 
-    for path in iter_candidate_files(input_dir, recursive):
+    for path in iter_candidate_files(input_dir, recursive=recursive):
         try:
             inputs = list(iter_dicom_inputs(path, source_root=input_dir))
         except Exception:

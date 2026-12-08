@@ -1,0 +1,19 @@
+source,object_class,fraction_groups,beams,control_points,referenced_beams,structures,roi_observations,roi_contour_items,contours,contour_points,dose_grid_offset_vectors,dose_grid_offset_entries,dvh_items,dvh_referenced_roi_items
+RADIUM synthetic,CT,0,0,0,0,0,0,0,0,0,0,0,0,0
+RADIUM synthetic,MR,0,0,0,0,0,0,0,0,0,0,0,0,0
+RADIUM synthetic,RTDOSE,0,0,0,0,0,0,0,0,0,1,3,0,0
+RADIUM synthetic,RTIMAGE,0,0,0,0,0,0,0,0,0,0,0,0,0
+RADIUM synthetic,RTPLAN,1,1,2,1,0,0,0,0,0,0,0,0,0
+RADIUM synthetic,RTSTRUCT,0,0,0,0,1,1,1,1,4,0,0,0,0
+RADIUM synthetic,US,0,0,0,0,0,0,0,0,0,0,0,0,0
+dicompyler-core,CT,0,0,0,0,0,0,0,0,0,0,0,0,0
+dicompyler-core,RTDOSE,0,0,0,0,0,0,0,0,0,1,98,9,9
+dicompyler-core,RTPLAN,1,4,384,4,0,0,0,0,0,0,0,0,0
+dicompyler-core,RTSTRUCT,0,0,0,0,10,10,10,441,88158,0,0,0,0
+dosemetrics-data,CT,0,0,0,0,0,0,0,0,0,0,0,0,0
+dosemetrics-data,RTDOSE,0,0,0,0,0,0,0,0,0,3,321,0,0
+dosemetrics-data,RTPLAN,3,28,4367,28,0,0,0,0,0,0,0,0,0
+dosemetrics-data,RTSTRUCT,0,0,0,0,43,43,43,1337,139608,0,0,0,0
+pydicom,RTDOSE,0,0,0,0,0,0,0,0,0,1,15,0,0
+pydicom,RTPLAN,1,1,2,1,0,0,0,0,0,0,0,0,0
+pydicom,RTSTRUCT,0,0,0,0,3,3,3,5,19,0,0,0,0

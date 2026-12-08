@@ -34,7 +34,8 @@ is not duplicated in the normalized `rt_feature` table.
 | `unit_source_concept_id` | Non-standard RADIUM source-unit concept, when applicable |
 | `feature_date`, `feature_datetime` | Best available source date/time for temporal analysis |
 | `feature_type_concept_id` | Feature provenance/type concept; `0` in the reference extractor |
-| `rt_source_value` | DICOM keyword or sequence path from which the value was read |
+| `rt_source_value` | DICOM keyword from which the value was read (a dotted sequence path for beam meterset) |
+| `rt_source_path` | Item-indexed location of the value, 1-based item positions in DICOM order, for example `BeamSequence[2].ControlPointSequence[5].GantryAngle`; the plain keyword for top-level attributes. Rows from one sequence item share a prefix |
 | `source_file` | Relative provenance token matching the parent occurrence |
 
 ## Processing reports
@@ -44,3 +45,29 @@ member. `status` is `processed`, `failed`, or `excluded`; `reason` records a
 machine-readable failure explanation; `read_mode` distinguishes DICOM Part 10
 objects from recognizable raw DICOM datasets; and `mapping_status` identifies
 modalities that were retained under the explicit unknown-modality concept.
+
+## Source attributes for `rt_occurrence`
+
+| Field(s) | DICOM source |
+| --- | --- |
+| `rt_occurrence_id`, `source_object_uid` | SOPInstanceUID (the identifier is a salted hash) |
+| `person_id` | PatientID (salted hash) |
+| `visit_occurrence_id` | PatientID, StudyInstanceUID, StudyDate (salted hash) |
+| `rt_source_value`, `rt_source_concept_id` | Modality |
+| `rt_start_datetime`, `rt_end_datetime` | StudyDate/Time, else SeriesDate/Time or ContentDate/Time; TimezoneOffsetFromUTC |
+
+## Linking values across sequences
+
+| Link | Join on |
+| --- | --- |
+| ROI name to observation or contour summary | `ROI_NUMBER` value = `REFERENCED_ROI_NUMBER` value in the same occurrence |
+| Beam to meterset | `BEAM_NUMBER` value = `REFERENCED_BEAM_NUMBER` value |
+| DVH statistic to ROI | `REFERENCED_ROI_NUMBER` under the same `DVHSequence[n]` prefix |
+
+## OMOP CDM v5.4 typing
+
+`person_id` and `visit_occurrence_id` are integer keys taken from the site's OMOP
+tables in a deployment; the extractor's salted hashes are BIGINT placeholders.
+`rt_source_value` and `rt_source_path` are TEXT. Loading the RADIUM concepts into
+the CDM vocabulary tables also requires registering the vocabulary, domain and
+concept-class rows.

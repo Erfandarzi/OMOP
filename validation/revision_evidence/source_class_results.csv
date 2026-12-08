@@ -1,0 +1,19 @@
+source,object_class,objects,expected,matched,matched_non_empty,matched_empty,actual,unexpected,missing_or_incorrect,completeness
+RADIUM synthetic,CT,2,24,24,24,0,24,0,0,1.0
+RADIUM synthetic,MR,2,24,24,24,0,24,0,0,1.0
+RADIUM synthetic,RTDOSE,1,11,11,11,0,11,0,0,1.0
+RADIUM synthetic,RTIMAGE,1,15,15,15,0,15,0,0,1.0
+RADIUM synthetic,RTPLAN,1,31,31,31,0,31,0,0,1.0
+RADIUM synthetic,RTSTRUCT,1,20,20,20,0,20,0,0,1.0
+RADIUM synthetic,US,1,6,6,6,0,6,0,0,1.0
+dicompyler-core,CT,1,17,17,16,1,17,0,0,1.0
+dicompyler-core,RTDOSE,1,78,78,78,0,78,0,0,1.0
+dicompyler-core,RTPLAN,1,67,67,67,0,67,0,0,1.0
+dicompyler-core,RTSTRUCT,1,116,116,116,0,116,0,0,1.0
+dosemetrics-data,CT,107,2033,2033,1498,535,2033,0,0,1.0
+dosemetrics-data,RTDOSE,3,63,63,48,15,63,0,0,1.0
+dosemetrics-data,RTPLAN,3,1130,1130,1112,18,1130,0,0,1.0
+dosemetrics-data,RTSTRUCT,1,451,451,403,48,451,0,0,1.0
+pydicom,RTDOSE,1,14,14,14,0,14,0,0,1.0
+pydicom,RTPLAN,1,33,33,33,0,33,0,0,1.0
+pydicom,RTSTRUCT,1,46,46,44,2,46,0,0,1.0

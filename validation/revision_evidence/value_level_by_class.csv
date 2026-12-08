@@ -1,0 +1,8 @@
+object_class,class_object_level,common_metadata,nested_or_dose_grid
+CT,661,1413,0
+MR,12,12,0
+RTDOSE,24,73,69
+RTIMAGE,9,6,0
+RTPLAN,30,80,1151
+RTSTRUCT,14,45,574
+US,0,6,0

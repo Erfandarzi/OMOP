@@ -1,0 +1,50 @@
+element,dicom_path,source,object_class,objects_with_element,items_present,extraction,attributes_taken,feature_concepts,validated_values,non_empty_values
+fraction_groups,FractionGroupSequence,RADIUM synthetic,RTPLAN,1,1,per item,group number; planned fractions; number of beams; number of brachy application setups,FRACTION_GROUP_NUMBER;NUMBER_OF_FRACTIONS_PLANNED;NUMBER_OF_BEAMS;NUMBER_OF_BRACHY_APPLICATION_SETUPS,4,4
+fraction_groups,FractionGroupSequence,dicompyler-core,RTPLAN,1,1,per item,group number; planned fractions; number of beams; number of brachy application setups,FRACTION_GROUP_NUMBER;NUMBER_OF_FRACTIONS_PLANNED;NUMBER_OF_BEAMS;NUMBER_OF_BRACHY_APPLICATION_SETUPS,4,4
+fraction_groups,FractionGroupSequence,dosemetrics-data,RTPLAN,3,3,per item,group number; planned fractions; number of beams; number of brachy application setups,FRACTION_GROUP_NUMBER;NUMBER_OF_FRACTIONS_PLANNED;NUMBER_OF_BEAMS;NUMBER_OF_BRACHY_APPLICATION_SETUPS,12,12
+fraction_groups,FractionGroupSequence,pydicom,RTPLAN,1,1,per item,group number; planned fractions; number of beams; number of brachy application setups,FRACTION_GROUP_NUMBER;NUMBER_OF_FRACTIONS_PLANNED;NUMBER_OF_BEAMS;NUMBER_OF_BRACHY_APPLICATION_SETUPS,4,4
+referenced_beams,FractionGroupSequence.ReferencedBeamSequence,RADIUM synthetic,RTPLAN,1,1,partial,"referenced beam number and meterset, per fraction group",REFERENCED_BEAM_NUMBER;BEAM_MU,2,2
+referenced_beams,FractionGroupSequence.ReferencedBeamSequence,dicompyler-core,RTPLAN,1,4,partial,"referenced beam number and meterset, per fraction group",REFERENCED_BEAM_NUMBER;BEAM_MU,8,8
+referenced_beams,FractionGroupSequence.ReferencedBeamSequence,dosemetrics-data,RTPLAN,3,28,partial,"referenced beam number and meterset, per fraction group",REFERENCED_BEAM_NUMBER;BEAM_MU,56,56
+referenced_beams,FractionGroupSequence.ReferencedBeamSequence,pydicom,RTPLAN,1,1,partial,"referenced beam number and meterset, per fraction group",REFERENCED_BEAM_NUMBER;BEAM_MU,2,2
+beams,BeamSequence,RADIUM synthetic,RTPLAN,1,1,per item,number; name; description; radiation type; beam type; machine; dosimeter unit; control-point count,BEAM_NUMBER;BEAM_NAME;BEAM_DESCRIPTION;RADIATION_TYPE;BEAM_TYPE;TREATMENT_MACHINE;PRIMARY_DOSIMETER_UNIT;NUMBER_OF_CONTROL_POINTS,7,7
+beams,BeamSequence,dicompyler-core,RTPLAN,1,4,per item,number; name; description; radiation type; beam type; machine; dosimeter unit; control-point count,BEAM_NUMBER;BEAM_NAME;BEAM_DESCRIPTION;RADIATION_TYPE;BEAM_TYPE;TREATMENT_MACHINE;PRIMARY_DOSIMETER_UNIT;NUMBER_OF_CONTROL_POINTS,28,28
+beams,BeamSequence,dosemetrics-data,RTPLAN,3,28,per item,number; name; description; radiation type; beam type; machine; dosimeter unit; control-point count,BEAM_NUMBER;BEAM_NAME;BEAM_DESCRIPTION;RADIATION_TYPE;BEAM_TYPE;TREATMENT_MACHINE;PRIMARY_DOSIMETER_UNIT;NUMBER_OF_CONTROL_POINTS,196,196
+beams,BeamSequence,pydicom,RTPLAN,1,1,per item,number; name; description; radiation type; beam type; machine; dosimeter unit; control-point count,BEAM_NUMBER;BEAM_NAME;BEAM_DESCRIPTION;RADIATION_TYPE;BEAM_TYPE;TREATMENT_MACHINE;PRIMARY_DOSIMETER_UNIT;NUMBER_OF_CONTROL_POINTS,7,7
+control_points,BeamSequence.ControlPointSequence,RADIUM synthetic,RTPLAN,1,2,partial,"gantry, collimator and patient-support angles where encoded in the item",CONTROL_POINT_GANTRY_ANGLE;CONTROL_POINT_COLLIMATOR_ANGLE;CONTROL_POINT_COUCH_ANGLE,6,6
+control_points,BeamSequence.ControlPointSequence,dicompyler-core,RTPLAN,1,384,partial,"gantry, collimator and patient-support angles where encoded in the item",CONTROL_POINT_GANTRY_ANGLE;CONTROL_POINT_COLLIMATOR_ANGLE;CONTROL_POINT_COUCH_ANGLE,12,12
+control_points,BeamSequence.ControlPointSequence,dosemetrics-data,RTPLAN,3,4367,partial,"gantry, collimator and patient-support angles where encoded in the item",CONTROL_POINT_GANTRY_ANGLE;CONTROL_POINT_COLLIMATOR_ANGLE;CONTROL_POINT_COUCH_ANGLE,800,800
+control_points,BeamSequence.ControlPointSequence,pydicom,RTPLAN,1,2,partial,"gantry, collimator and patient-support angles where encoded in the item",CONTROL_POINT_GANTRY_ANGLE;CONTROL_POINT_COLLIMATOR_ANGLE;CONTROL_POINT_COUCH_ANGLE,3,3
+control_point_device_positions,ControlPointSequence.BeamLimitingDevicePositionSequence,dicompyler-core,RTPLAN,1,392,not extracted,jaw and multileaf-collimator positions are not extracted,,0,0
+control_point_device_positions,ControlPointSequence.BeamLimitingDevicePositionSequence,dosemetrics-data,RTPLAN,3,4423,not extracted,jaw and multileaf-collimator positions are not extracted,,0,0
+control_point_device_positions,ControlPointSequence.BeamLimitingDevicePositionSequence,pydicom,RTPLAN,1,2,not extracted,jaw and multileaf-collimator positions are not extracted,,0,0
+cumulative_meterset_weights,ControlPointSequence.CumulativeMetersetWeight,dicompyler-core,RTPLAN,1,384,not extracted,not extracted,,0,0
+cumulative_meterset_weights,ControlPointSequence.CumulativeMetersetWeight,dosemetrics-data,RTPLAN,3,4367,not extracted,not extracted,,0,0
+cumulative_meterset_weights,ControlPointSequence.CumulativeMetersetWeight,pydicom,RTPLAN,1,2,not extracted,not extracted,,0,0
+structures,StructureSetROISequence,RADIUM synthetic,RTSTRUCT,1,1,per item,ROI number; name; description; generation algorithm,ROI_NUMBER;ROI_NAME;ROI_DESCRIPTION;ROI_GENERATION_ALGORITHM,4,4
+structures,StructureSetROISequence,dicompyler-core,RTSTRUCT,1,10,per item,ROI number; name; description; generation algorithm,ROI_NUMBER;ROI_NAME;ROI_DESCRIPTION;ROI_GENERATION_ALGORITHM,30,30
+structures,StructureSetROISequence,dosemetrics-data,RTSTRUCT,1,43,per item,ROI number; name; description; generation algorithm,ROI_NUMBER;ROI_NAME;ROI_DESCRIPTION;ROI_GENERATION_ALGORITHM,172,129
+structures,StructureSetROISequence,pydicom,RTSTRUCT,1,3,per item,ROI number; name; description; generation algorithm,ROI_NUMBER;ROI_NAME;ROI_DESCRIPTION;ROI_GENERATION_ALGORITHM,12,12
+roi_observations,RTROIObservationsSequence,RADIUM synthetic,RTSTRUCT,1,1,per item,referenced ROI number; observation label; interpreted type,REFERENCED_ROI_NUMBER;ROI_OBSERVATION_LABEL;ROI_INTERPRETED_TYPE,3,3
+roi_observations,RTROIObservationsSequence,dicompyler-core,RTSTRUCT,1,10,per item,referenced ROI number; observation label; interpreted type,REFERENCED_ROI_NUMBER;ROI_OBSERVATION_LABEL;ROI_INTERPRETED_TYPE,30,30
+roi_observations,RTROIObservationsSequence,dosemetrics-data,RTSTRUCT,1,43,per item,referenced ROI number; observation label; interpreted type,REFERENCED_ROI_NUMBER;ROI_OBSERVATION_LABEL;ROI_INTERPRETED_TYPE,86,86
+roi_observations,RTROIObservationsSequence,pydicom,RTSTRUCT,1,3,per item,referenced ROI number; observation label; interpreted type,REFERENCED_ROI_NUMBER;ROI_OBSERVATION_LABEL;ROI_INTERPRETED_TYPE,9,9
+roi_contour_items,ROIContourSequence,RADIUM synthetic,RTSTRUCT,1,1,per item,referenced ROI number; display colour,REFERENCED_ROI_NUMBER;ROI_DISPLAY_COLOR,2,2
+roi_contour_items,ROIContourSequence,dicompyler-core,RTSTRUCT,1,10,per item,referenced ROI number; display colour,REFERENCED_ROI_NUMBER;ROI_DISPLAY_COLOR,20,20
+roi_contour_items,ROIContourSequence,dosemetrics-data,RTSTRUCT,1,43,per item,referenced ROI number; display colour,REFERENCED_ROI_NUMBER;ROI_DISPLAY_COLOR,86,86
+roi_contour_items,ROIContourSequence,pydicom,RTSTRUCT,1,3,per item,referenced ROI number; display colour,REFERENCED_ROI_NUMBER;ROI_DISPLAY_COLOR,6,6
+contours,ROIContourSequence.ContourSequence,RADIUM synthetic,RTSTRUCT,1,1,summarized,number of contours per ROI contour item,ROI_CONTOUR_COUNT,1,1
+contours,ROIContourSequence.ContourSequence,dicompyler-core,RTSTRUCT,1,441,summarized,number of contours per ROI contour item,ROI_CONTOUR_COUNT,10,10
+contours,ROIContourSequence.ContourSequence,dosemetrics-data,RTSTRUCT,1,1337,summarized,number of contours per ROI contour item,ROI_CONTOUR_COUNT,43,43
+contours,ROIContourSequence.ContourSequence,pydicom,RTSTRUCT,1,5,summarized,number of contours per ROI contour item,ROI_CONTOUR_COUNT,3,3
+contour_points,ContourSequence.NumberOfContourPoints,RADIUM synthetic,RTSTRUCT,1,4,summarized,total points per ROI contour item; coordinates (ContourData) are not extracted,ROI_CONTOUR_POINT_COUNT,1,1
+contour_points,ContourSequence.NumberOfContourPoints,dicompyler-core,RTSTRUCT,1,88158,summarized,total points per ROI contour item; coordinates (ContourData) are not extracted,ROI_CONTOUR_POINT_COUNT,10,10
+contour_points,ContourSequence.NumberOfContourPoints,dosemetrics-data,RTSTRUCT,1,139608,summarized,total points per ROI contour item; coordinates (ContourData) are not extracted,ROI_CONTOUR_POINT_COUNT,43,43
+contour_points,ContourSequence.NumberOfContourPoints,pydicom,RTSTRUCT,1,19,summarized,total points per ROI contour item; coordinates (ContourData) are not extracted,ROI_CONTOUR_POINT_COUNT,3,3
+dose_grid_offset_entries,GridFrameOffsetVector,RADIUM synthetic,RTDOSE,1,3,summarized,vector length only; offsets and dose pixels are not extracted,GRID_FRAME_OFFSET_VECTOR_LENGTH,1,1
+dose_grid_offset_entries,GridFrameOffsetVector,dicompyler-core,RTDOSE,1,98,summarized,vector length only; offsets and dose pixels are not extracted,GRID_FRAME_OFFSET_VECTOR_LENGTH,1,1
+dose_grid_offset_entries,GridFrameOffsetVector,dosemetrics-data,RTDOSE,3,321,summarized,vector length only; offsets and dose pixels are not extracted,GRID_FRAME_OFFSET_VECTOR_LENGTH,3,3
+dose_grid_offset_entries,GridFrameOffsetVector,pydicom,RTDOSE,1,15,summarized,vector length only; offsets and dose pixels are not extracted,GRID_FRAME_OFFSET_VECTOR_LENGTH,1,1
+dvh_items,DVHSequence,dicompyler-core,RTDOSE,1,9,per item,"type; dose units; volume units; minimum, maximum, mean dose",DVH_TYPE;DVH_DOSE_UNITS;DVH_VOLUME_UNITS;DVH_MINIMUM_DOSE;DVH_MAXIMUM_DOSE;DVH_MEAN_DOSE,54,54
+dvh_referenced_roi_items,DVHSequence.DVHReferencedROISequence,dicompyler-core,RTDOSE,1,9,partial,referenced ROI number of the first item only,REFERENCED_ROI_NUMBER,9,9
+dvh_curves,DVHSequence.DVHData,dicompyler-core,RTDOSE,1,9,not extracted,not extracted,,0,0

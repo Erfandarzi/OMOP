@@ -1,0 +1,93 @@
+extractor,keyword,concept,unit,sequence,path,transformation,matched_values_in_corpus
+extract_common_metadata,ApprovalStatus,APPROVAL_STATUS,,top level,ApprovalStatus,string; first numeric component if convertible,7
+extract_common_metadata,InstitutionName,INSTITUTION_NAME,,top level,InstitutionName,string; first numeric component if convertible,116
+extract_common_metadata,InstitutionalDepartmentName,INSTITUTIONAL_DEPARTMENT_NAME,,top level,InstitutionalDepartmentName,string; first numeric component if convertible,116
+extract_common_metadata,Manufacturer,MANUFACTURER,,top level,Manufacturer,string; first numeric component if convertible,23
+extract_common_metadata,ManufacturerModelName,MANUFACTURER_MODEL_NAME,,top level,ManufacturerModelName,string; first numeric component if convertible,14
+extract_common_metadata,PatientAge,PATIENT_AGE,,top level,PatientAge,string; first numeric component if convertible,114
+extract_common_metadata,PatientSex,PATIENT_SEX,,top level,PatientSex,string; first numeric component if convertible,121
+extract_common_metadata,PatientSize,PATIENT_SIZE,,top level,PatientSize,string; first numeric component if convertible,114
+extract_common_metadata,PatientWeight,PATIENT_WEIGHT,,top level,PatientWeight,string; first numeric component if convertible,114
+extract_common_metadata,ReviewDate,REVIEW_DATE,,top level,ReviewDate,string; first numeric component if convertible,1
+extract_common_metadata,ReviewTime,REVIEW_TIME,,top level,ReviewTime,string; first numeric component if convertible,1
+extract_common_metadata,SeriesDescription,SERIES_DESCRIPTION,,top level,SeriesDescription,string; first numeric component if convertible,117
+extract_common_metadata,SeriesInstanceUID,SERIES_INSTANCE_UID,,top level,SeriesInstanceUID,string; first numeric component if convertible,130
+extract_common_metadata,SeriesNumber,SERIES_NUMBER,,top level,SeriesNumber,string; first numeric component if convertible,130
+extract_common_metadata,SoftwareVersions,SOFTWARE_VERSIONS,,top level,SoftwareVersions,string; first numeric component if convertible,120
+extract_common_metadata,StudyDate,STUDY_DATE,,top level,StudyDate,string; first numeric component if convertible,130
+extract_common_metadata,StudyDescription,STUDY_DESCRIPTION,,top level,StudyDescription,string; first numeric component if convertible,114
+extract_common_metadata,StudyInstanceUID,STUDY_INSTANCE_UID,,top level,StudyInstanceUID,string; first numeric component if convertible,130
+extract_common_metadata,StudyTime,STUDY_TIME,,top level,StudyTime,string; first numeric component if convertible,23
+extract_image_or_setup,KVP,KVP,KVP,ExposureSequence,ExposureSequence.KVP,string; first numeric component if convertible,0
+extract_image_or_setup,GantryAngle,GANTRY_ANGLE,DEGREE,top level,GantryAngle,string; first numeric component if convertible,1
+extract_image_or_setup,ImageOrientationPatient,IMAGE_ORIENTATION_PATIENT,,top level,ImageOrientationPatient,string; first numeric component if convertible,112
+extract_image_or_setup,ImagePlanePixelSpacing,IMAGE_PLANE_PIXEL_SPACING,MM,top level,ImagePlanePixelSpacing,string; first numeric component if convertible,1
+extract_image_or_setup,ImagePositionPatient,IMAGE_POSITION_PATIENT,MM,top level,ImagePositionPatient,string; first numeric component if convertible,112
+extract_image_or_setup,ImageType,IMAGE_TYPE,,top level,ImageType,string; first numeric component if convertible,113
+extract_image_or_setup,KVP,KVP,KVP,top level,KVP,string; first numeric component if convertible,1
+extract_image_or_setup,PatientPosition,PATIENT_POSITION,,top level,PatientPosition,string; first numeric component if convertible,112
+extract_image_or_setup,PatientSupportAngle,PATIENT_SUPPORT_ANGLE,DEGREE,top level,PatientSupportAngle,string; first numeric component if convertible,1
+extract_image_or_setup,PixelSpacing,PIXEL_SPACING,MM,top level,PixelSpacing,string; first numeric component if convertible,112
+extract_image_or_setup,RTImagePlane,RT_IMAGE_PLANE,,top level,RTImagePlane,string; first numeric component if convertible,1
+extract_image_or_setup,RTImagePosition,RT_IMAGE_POSITION,MM,top level,RTImagePosition,string; first numeric component if convertible,1
+extract_image_or_setup,RTImageSID,SID,MM,top level,RTImageSID,string; first numeric component if convertible,1
+extract_image_or_setup,RadiationMachineSAD,SAD,MM,top level,RadiationMachineSAD,string; first numeric component if convertible,1
+extract_image_or_setup,SliceThickness,SLICE_THICKNESS,MM,top level,SliceThickness,string; first numeric component if convertible,112
+extract_image_or_setup,TableTopLateralPosition,TABLE_TOP_LATERAL_POSITION,MM,top level,TableTopLateralPosition,string; first numeric component if convertible,0
+extract_image_or_setup,TableTopLongitudinalPosition,TABLE_TOP_LONGITUDINAL_POSITION,MM,top level,TableTopLongitudinalPosition,string; first numeric component if convertible,0
+extract_image_or_setup,TableTopPitchAngle,TABLE_TOP_PITCH_ANGLE,DEGREE,top level,TableTopPitchAngle,string; first numeric component if convertible,0
+extract_image_or_setup,TableTopRollAngle,TABLE_TOP_ROLL_ANGLE,DEGREE,top level,TableTopRollAngle,string; first numeric component if convertible,0
+extract_image_or_setup,TableTopVerticalPosition,TABLE_TOP_VERTICAL_POSITION,MM,top level,TableTopVerticalPosition,string; first numeric component if convertible,1
+extract_rt_dose,DVHMaximumDose,DVH_MAXIMUM_DOSE,"GY when the DVH item's DoseUnits is GY, else none",DVHSequence,DVHSequence.DVHMaximumDose,string; first numeric component if convertible,9
+extract_rt_dose,DVHMeanDose,DVH_MEAN_DOSE,"GY when the DVH item's DoseUnits is GY, else none",DVHSequence,DVHSequence.DVHMeanDose,string; first numeric component if convertible,9
+extract_rt_dose,DVHMinimumDose,DVH_MINIMUM_DOSE,"GY when the DVH item's DoseUnits is GY, else none",DVHSequence,DVHSequence.DVHMinimumDose,string; first numeric component if convertible,9
+extract_rt_dose,ReferencedROINumber,REFERENCED_ROI_NUMBER,,DVHSequence.DVHReferencedROISequence,DVHSequence.DVHReferencedROISequence.ReferencedROINumber,string; first numeric component if convertible,9
+extract_rt_dose,DVHType,DVH_TYPE,,DVHSequence,DVHSequence.DVHType,string; first numeric component if convertible,9
+extract_rt_dose,DVHVolumeUnits,DVH_VOLUME_UNITS,,DVHSequence,DVHSequence.DVHVolumeUnits,string; first numeric component if convertible,9
+extract_rt_dose,DoseUnits,DVH_DOSE_UNITS,,DVHSequence,DVHSequence.DoseUnits,string; first numeric component if convertible,9
+extract_rt_dose,DoseGridScaling,DOSE_GRID_SCALING,,top level,DoseGridScaling,string; first numeric component if convertible,6
+extract_rt_dose,DoseSummationType,DOSE_SUMMATION_TYPE,,top level,DoseSummationType,string; first numeric component if convertible,6
+extract_rt_dose,DoseType,DOSE_TYPE,,top level,DoseType,string; first numeric component if convertible,6
+extract_rt_dose,DoseUnits,DOSE_UNITS,,top level,DoseUnits,string; first numeric component if convertible,6
+extract_rt_dose,GridFrameOffsetVector,GRID_FRAME_OFFSET_VECTOR_LENGTH,,top level,GridFrameOffsetVector,Vector length only,6
+extract_rt_plan,BeamDescription,BEAM_DESCRIPTION,,BeamSequence,BeamSequence.BeamDescription,string; first numeric component if convertible,0
+extract_rt_plan,BeamName,BEAM_NAME,,BeamSequence,BeamSequence.BeamName,string; first numeric component if convertible,34
+extract_rt_plan,BeamNumber,BEAM_NUMBER,,BeamSequence,BeamSequence.BeamNumber,string; first numeric component if convertible,34
+extract_rt_plan,BeamType,BEAM_TYPE,,BeamSequence,BeamSequence.BeamType,string; first numeric component if convertible,34
+extract_rt_plan,BeamLimitingDeviceAngle,CONTROL_POINT_COLLIMATOR_ANGLE,DEGREE,BeamSequence.ControlPointSequence,BeamSequence.ControlPointSequence.BeamLimitingDeviceAngle,string; first numeric component if convertible,35
+extract_rt_plan,GantryAngle,CONTROL_POINT_GANTRY_ANGLE,DEGREE,BeamSequence.ControlPointSequence,BeamSequence.ControlPointSequence.GantryAngle,string; first numeric component if convertible,751
+extract_rt_plan,PatientSupportAngle,CONTROL_POINT_COUCH_ANGLE,DEGREE,BeamSequence.ControlPointSequence,BeamSequence.ControlPointSequence.PatientSupportAngle,string; first numeric component if convertible,35
+extract_rt_plan,NumberOfControlPoints,NUMBER_OF_CONTROL_POINTS,,BeamSequence,BeamSequence.NumberOfControlPoints,string; first numeric component if convertible,34
+extract_rt_plan,PrimaryDosimeterUnit,PRIMARY_DOSIMETER_UNIT,,BeamSequence,BeamSequence.PrimaryDosimeterUnit,string; first numeric component if convertible,34
+extract_rt_plan,RadiationType,RADIATION_TYPE,,BeamSequence,BeamSequence.RadiationType,string; first numeric component if convertible,34
+extract_rt_plan,TreatmentMachineName,TREATMENT_MACHINE,,BeamSequence,BeamSequence.TreatmentMachineName,string; first numeric component if convertible,34
+extract_rt_plan,FractionGroupNumber,FRACTION_GROUP_NUMBER,,FractionGroupSequence,FractionGroupSequence.FractionGroupNumber,string; first numeric component if convertible,6
+extract_rt_plan,NumberOfBeams,NUMBER_OF_BEAMS,,FractionGroupSequence,FractionGroupSequence.NumberOfBeams,string; first numeric component if convertible,6
+extract_rt_plan,NumberOfBrachyApplicationSetups,NUMBER_OF_BRACHY_APPLICATION_SETUPS,,FractionGroupSequence,FractionGroupSequence.NumberOfBrachyApplicationSetups,string; first numeric component if convertible,6
+extract_rt_plan,NumberOfFractionsPlanned,NUMBER_OF_FRACTIONS_PLANNED,FRACTION,FractionGroupSequence,FractionGroupSequence.NumberOfFractionsPlanned,string; first numeric component if convertible,6
+extract_rt_plan,BeamMeterset,BEAM_MU,MU,FractionGroupSequence.ReferencedBeamSequence,FractionGroupSequence.ReferencedBeamSequence.BeamMeterset,One row per referenced-beam item of each fraction group,34
+extract_rt_plan,ReferencedBeamNumber,REFERENCED_BEAM_NUMBER,,FractionGroupSequence.ReferencedBeamSequence,FractionGroupSequence.ReferencedBeamSequence.ReferencedBeamNumber,string; first numeric component if convertible,34
+extract_rt_plan,PlanIntent,PLAN_INTENT,,top level,PlanIntent,string; first numeric component if convertible,4
+extract_rt_plan,PrescriptionDescription,PRESCRIPTION_DESCRIPTION,,top level,PrescriptionDescription,string; first numeric component if convertible,0
+extract_rt_plan,RTPlanDate,PLAN_DATE,,top level,RTPlanDate,string; first numeric component if convertible,6
+extract_rt_plan,RTPlanDescription,PLAN_DESCRIPTION,,top level,RTPlanDescription,string; first numeric component if convertible,0
+extract_rt_plan,RTPlanGeometry,PLAN_GEOMETRY,,top level,RTPlanGeometry,string; first numeric component if convertible,6
+extract_rt_plan,RTPlanLabel,PLAN_LABEL,,top level,RTPlanLabel,string; first numeric component if convertible,6
+extract_rt_plan,RTPlanName,PLAN_NAME,,top level,RTPlanName,string; first numeric component if convertible,2
+extract_rt_plan,RTPlanTime,PLAN_TIME,,top level,RTPlanTime,string; first numeric component if convertible,6
+extract_rt_struct,ContourSequence,ROI_CONTOUR_COUNT,,ROIContourSequence,ROIContourSequence.ContourSequence,Count per ROI contour item,57
+extract_rt_struct,NumberOfContourPoints,ROI_CONTOUR_POINT_COUNT,,ROIContourSequence.ContourSequence,ROIContourSequence.ContourSequence.NumberOfContourPoints,Sum per ROI contour item,57
+extract_rt_struct,ROIDisplayColor,ROI_DISPLAY_COLOR,,ROIContourSequence,ROIContourSequence.ROIDisplayColor,string; first numeric component if convertible,57
+extract_rt_struct,ReferencedROINumber,REFERENCED_ROI_NUMBER,,ROIContourSequence,ROIContourSequence.ReferencedROINumber,string; first numeric component if convertible,57
+extract_rt_struct,ROIObservationLabel,ROI_OBSERVATION_LABEL,,RTROIObservationsSequence,RTROIObservationsSequence.ROIObservationLabel,string; first numeric component if convertible,14
+extract_rt_struct,RTROIInterpretedType,ROI_INTERPRETED_TYPE,,RTROIObservationsSequence,RTROIObservationsSequence.RTROIInterpretedType,string; first numeric component if convertible,57
+extract_rt_struct,ReferencedROINumber,REFERENCED_ROI_NUMBER,,RTROIObservationsSequence,RTROIObservationsSequence.ReferencedROINumber,string; first numeric component if convertible,57
+extract_rt_struct,StructureSetDate,STRUCTURE_SET_DATE,,top level,StructureSetDate,string; first numeric component if convertible,4
+extract_rt_struct,StructureSetDescription,STRUCTURE_SET_DESCRIPTION,,top level,StructureSetDescription,string; first numeric component if convertible,0
+extract_rt_struct,StructureSetLabel,STRUCTURE_SET_LABEL,,top level,StructureSetLabel,string; first numeric component if convertible,4
+extract_rt_struct,StructureSetName,STRUCTURE_SET_NAME,,top level,StructureSetName,string; first numeric component if convertible,2
+extract_rt_struct,ROIDescription,ROI_DESCRIPTION,,StructureSetROISequence,StructureSetROISequence.ROIDescription,string; first numeric component if convertible,47
+extract_rt_struct,ROIGenerationAlgorithm,ROI_GENERATION_ALGORITHM,,StructureSetROISequence,StructureSetROISequence.ROIGenerationAlgorithm,string; first numeric component if convertible,57
+extract_rt_struct,ROIName,ROI_NAME,,StructureSetROISequence,StructureSetROISequence.ROIName,string; first numeric component if convertible,57
+extract_rt_struct,ROINumber,ROI_NUMBER,,StructureSetROISequence,StructureSetROISequence.ROINumber,string; first numeric component if convertible,57
+extract_rt_struct,StructureSetTime,STRUCTURE_SET_TIME,,top level,StructureSetTime,string; first numeric component if convertible,4

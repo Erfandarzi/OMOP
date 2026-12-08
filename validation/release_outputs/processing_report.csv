@@ -1,14 +1,14 @@
 source_file,status,reason,read_mode,mapping_status,modality,sop_instance_uid,occurrence_rows,feature_rows,elapsed_ms
-01_rtplan.dcm,processed,,part10,mapped,RTPLAN,1.2.826.0.1.3680043.10.54321.1,1,30,0.742875
-02_rtdose_missing_optional.dcm,processed,,part10,mapped,RTDOSE,1.2.826.0.1.3680043.10.54321.2,1,11,0.250375
-03_rtstruct.dcm,processed,,part10,mapped,RTSTRUCT,1.2.826.0.1.3680043.10.54321.3,1,18,0.483125
-04_rtimage.dcm,processed,,part10,mapped,RTIMAGE,1.2.826.0.1.3680043.10.54321.4,1,15,0.512375
-05_unknown_modality.dcm,processed,,part10,unmapped,US,1.2.826.0.1.3680043.10.54321.5,1,6,0.171042
-06_missing_sop_uid.dcm,failed,missing_required_SOPInstanceUID,part10,,CT,,0,0,0.010959
-07_corrupted.dcm,failed,File is missing DICOM File Meta Information header or the 'DICM' prefix is missing from the header. Use force=True to force reading.,unreadable,,,,0,0,0.00025
-08_duplicate_a.dcm,processed,,part10,mapped,CT,1.2.826.0.1.3680043.10.54321.8,1,12,0.289167
-09_duplicate_b.dcm,failed,duplicate_SOPInstanceUID,part10,,CT,1.2.826.0.1.3680043.10.54321.8,0,0,0.018791
-10_extensionless,processed,,part10,mapped,MR,1.2.826.0.1.3680043.10.54321.10,1,12,0.275583
-11_multi_member.zip!invalid/corrupted.dcm,failed,File is missing DICOM File Meta Information header or the 'DICM' prefix is missing from the header. Use force=True to force reading.,unreadable,,,,0,0,0.000333
-11_multi_member.zip!valid/ct.dcm,processed,,part10,mapped,CT,1.2.826.0.1.3680043.10.54321.11,1,12,0.277542
-11_multi_member.zip!valid/mr.dcm,processed,,part10,mapped,MR,1.2.826.0.1.3680043.10.54321.12,1,12,0.262417
+01_rtplan.dcm,processed,,part10,mapped,RTPLAN,1.2.826.0.1.3680043.10.54321.1,1,31,0.754
+02_rtdose_missing_optional.dcm,processed,,part10,mapped,RTDOSE,1.2.826.0.1.3680043.10.54321.2,1,11,0.262
+03_rtstruct.dcm,processed,,part10,mapped,RTSTRUCT,1.2.826.0.1.3680043.10.54321.3,1,20,0.58175
+04_rtimage.dcm,processed,,part10,mapped,RTIMAGE,1.2.826.0.1.3680043.10.54321.4,1,15,0.34075
+05_unknown_modality.dcm,processed,,part10,unmapped,US,1.2.826.0.1.3680043.10.54321.5,1,6,0.162792
+06_missing_sop_uid.dcm,failed,missing_required_SOPInstanceUID,part10,,CT,,0,0,0.01175
+07_corrupted.dcm,failed,File is missing DICOM File Meta Information header or the 'DICM' prefix is missing from the header. Use force=True to force reading.,unreadable,,,,0,0,0.0005
+08_duplicate_a.dcm,processed,,part10,mapped,CT,1.2.826.0.1.3680043.10.54321.8,1,12,0.301542
+09_duplicate_b.dcm,failed,duplicate_SOPInstanceUID,part10,,CT,1.2.826.0.1.3680043.10.54321.8,0,0,0.019584
+10_extensionless,processed,,part10,mapped,MR,1.2.826.0.1.3680043.10.54321.10,1,12,0.309083
+11_multi_member.zip!invalid/corrupted.dcm,failed,File is missing DICOM File Meta Information header or the 'DICM' prefix is missing from the header. Use force=True to force reading.,unreadable,,,,0,0,0.000916
+11_multi_member.zip!valid/ct.dcm,processed,,part10,mapped,CT,1.2.826.0.1.3680043.10.54321.11,1,12,0.379542
+11_multi_member.zip!valid/mr.dcm,processed,,part10,mapped,MR,1.2.826.0.1.3680043.10.54321.12,1,12,0.292792

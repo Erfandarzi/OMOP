@@ -8,6 +8,8 @@ revisions and are not redistributed in this repository.
 python validation/fetch_public_fixtures.py
 python validation/generate_synthetic_fixtures.py
 python validation/run_validation.py
+python validation/revision_audit.py
+python validation/nested_coverage.py
 ```
 
 `fixture_manifest.json` records source URLs, revisions, licenses, byte counts,

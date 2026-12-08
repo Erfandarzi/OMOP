@@ -1,6 +1,6 @@
-metric,numerator,denominator,proportion,ci_95_lower,ci_95_upper
-public_parse_success,121,121,1.0,0.9699734227772422,1.0
-eligible_occurrence_completeness,130,130,1.0,0.9720228215845483,1.0
-feature_extraction_accuracy,4031,4031,1.0,0.9990852909771444,1.0
-feature_extraction_completeness,4031,4031,1.0,0.9990852909771444,1.0
-expected_failure_classification,4,4,1.0,0.3976353643835254,1.0
+metric,numerator,denominator,proportion
+public_parse_success,121,121,1.0
+eligible_occurrence_completeness,130,130,1.0
+feature_extraction_accuracy,4179,4179,1.0
+feature_extraction_completeness,4179,4179,1.0
+expected_failure_classification,4,4,1.0

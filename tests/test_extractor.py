@@ -8,16 +8,22 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from pydicom.dataset import Dataset
+from pydicom.sequence import Sequence
 
 from DICOM import (
     CONCEPT_IDS,
     RT_FEATURE_COLUMNS,
     RT_OCCURRENCE_COLUMNS,
+    ExtractionContext,
     concept_vocabulary_dataframe,
+    extract_features,
     process_dicom_files,
     write_outputs,
 )
 from validation.generate_synthetic_fixtures import generate
+from tag_analyze import analyze_tags
+from validation.run_validation import expected_features
 
 
 @pytest.fixture()
@@ -39,7 +45,7 @@ def extract(synthetic_dir: Path, *, include_unknown: bool = True):
 def test_expected_edge_case_counts_and_modalities(synthetic_dir: Path) -> None:
     occurrences, features, report, modalities = extract(synthetic_dir)
     assert len(occurrences) == 9
-    assert len(features) == 128
+    assert len(features) == 131
     assert Counter(modalities) == {
         "CT": 2,
         "MR": 2,
@@ -167,3 +173,102 @@ def test_cli_rejects_missing_hash_salt(synthetic_dir: Path, tmp_path: Path) -> N
     )
     assert result.returncode != 0
     assert "--hash-salt or RADIUM_HASH_SALT is required" in result.stderr
+
+
+# --- 0.2.1: item paths, DVH units, repeated observations, fraction groups ---
+
+
+def item(**attributes) -> Dataset:
+    dataset = Dataset()
+    for keyword, value in attributes.items():
+        setattr(dataset, keyword, value)
+    return dataset
+
+
+def rows_for(dataset: Dataset) -> pd.DataFrame:
+    rows = pd.DataFrame(extract_features(dataset, ExtractionContext("memory", "unit-test-only"), 1))
+    assert rows["rt_feature_id"].is_unique
+    assert not rows.duplicated(["feature_concept_name", "rt_source_path"]).any()
+    # The separately written oracle derives the same (concept, path, value) multiset.
+    assert Counter(zip(rows["feature_concept_name"], rows["rt_source_path"], rows["value_as_string"])) == Counter(
+        (e.concept_name, e.source_path, e.value_as_string) for e in expected_features(dataset)
+    )
+    return rows
+
+
+def at(rows: pd.DataFrame, path: str) -> pd.Series:
+    found = rows[rows["rt_source_path"] == path]
+    assert len(found) == 1, path
+    return found.iloc[0]
+
+
+def test_identical_values_in_different_items_have_distinct_paths() -> None:
+    beam = lambda number: item(
+        BeamNumber=number,
+        BeamName="ARC",
+        ControlPointSequence=Sequence([item(GantryAngle="90"), item(GantryAngle="90")]),
+    )
+    rows = rows_for(item(Modality="RTPLAN", BeamSequence=Sequence([beam(7), beam(3)])))
+    angles = rows[rows["feature_concept_name"] == "CONTROL_POINT_GANTRY_ANGLE"]
+    assert sorted(angles["rt_source_path"]) == [
+        f"BeamSequence[{b}].ControlPointSequence[{c}].GantryAngle" for b in (1, 2) for c in (1, 2)
+    ]
+    # Positions are DICOM item positions, not beam numbers.
+    assert at(rows, "BeamSequence[1].BeamNumber")["value_as_number"] == 7
+    assert at(rows, "BeamSequence[2].BeamName")["rt_source_value"] == "BeamName"
+
+
+@pytest.mark.parametrize("units, expected_unit", [("GY", CONCEPT_IDS["GY"]), ("RELATIVE", None)])
+def test_dvh_dose_unit_follows_item_dose_units(units, expected_unit) -> None:
+    dvh = item(
+        DoseUnits=units,
+        DVHMeanDose="12.5",
+        DVHReferencedROISequence=Sequence([item(ReferencedROINumber=4)]),
+    )
+    rows = rows_for(item(Modality="RTDOSE", DoseUnits="GY", DVHSequence=Sequence([dvh])))
+    unit = at(rows, "DVHSequence[1].DVHMeanDose")["unit_source_concept_id"]
+    assert (pd.isna(unit) if expected_unit is None else unit == expected_unit)
+    assert at(rows, "DVHSequence[1].DoseUnits")["value_as_string"] == units
+    assert at(rows, "DVHSequence[1].DVHReferencedROISequence[1].ReferencedROINumber")["value_as_number"] == 4
+
+
+def test_two_observations_of_one_roi_get_unique_ids() -> None:
+    observation = item(ReferencedROINumber=1, ROIObservationLabel="GTV", RTROIInterpretedType="GTV")
+    rows = rows_for(
+        item(Modality="RTSTRUCT", RTROIObservationsSequence=Sequence([observation, observation]))
+    )
+    types = rows[rows["feature_concept_name"] == "ROI_INTERPRETED_TYPE"]
+    assert len(types) == 2 and types["rt_feature_id"].is_unique
+
+
+def test_beam_meterset_is_kept_for_every_fraction_group() -> None:
+    group = lambda number, meterset: item(
+        FractionGroupNumber=number,
+        ReferencedBeamSequence=Sequence([item(ReferencedBeamNumber=1, BeamMeterset=meterset)]),
+    )
+    rows = rows_for(
+        item(
+            Modality="RTPLAN",
+            FractionGroupSequence=Sequence([group(1, "100"), group(2, "50")]),
+            BeamSequence=Sequence([item(BeamNumber=1)]),
+        )
+    )
+    for position, meterset in ((1, 100.0), (2, 50.0)):
+        prefix = f"FractionGroupSequence[{position}].ReferencedBeamSequence[1]."
+        assert at(rows, prefix + "BeamMeterset")["value_as_number"] == meterset
+        assert at(rows, prefix + "ReferencedBeamNumber")["value_as_number"] == 1
+
+
+def test_vocabulary_fits_cdm_v54_concept_columns() -> None:
+    concepts = concept_vocabulary_dataframe()
+    limits = {"concept_name": 255, "domain_id": 20, "vocabulary_id": 20, "concept_class_id": 20, "concept_code": 50}
+    for column, limit in limits.items():
+        assert concepts[column].str.len().max() <= limit, column
+    assert concepts["concept_id"].is_unique and concepts["concept_id"].max() < 2**31
+    # Identifiers released in 0.2.0 did not move.
+    assert CONCEPT_IDS["REVIEWER_NAME"] == 2_000_000_110
+    assert CONCEPT_IDS["REFERENCED_BEAM_NUMBER"] == 2_000_000_111
+
+
+def test_tag_analyze_runs(synthetic_dir: Path) -> None:
+    assert analyze_tags(synthetic_dir, recursive=True)

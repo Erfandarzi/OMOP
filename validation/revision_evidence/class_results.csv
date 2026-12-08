@@ -1,0 +1,8 @@
+object_class,objects,expected,matched,matched_non_empty,matched_empty,actual,unexpected,missing_or_incorrect,completeness
+CT,110,2074,2074,1538,536,2074,0,0,1.0
+MR,2,24,24,24,0,24,0,0,1.0
+RTDOSE,6,166,166,151,15,166,0,0,1.0
+RTIMAGE,1,15,15,15,0,15,0,0,1.0
+RTPLAN,6,1261,1261,1243,18,1261,0,0,1.0
+RTSTRUCT,4,633,633,583,50,633,0,0,1.0
+US,1,6,6,6,0,6,0,0,1.0

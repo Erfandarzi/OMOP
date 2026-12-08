@@ -1,10 +1,22 @@
--- RADIUM reference schema, version 0.2.0.
+-- RADIUM reference schema, version 0.2.1.
 --
 -- RADIUM is a downstream research extension to the OMOP CDM. The two standard
 -- concept columns contain verified OMOP standard concepts when available and 0
 -- otherwise. RADIUM's non-standard extension concepts are stored in the
 -- corresponding source_concept_id columns; original DICOM keywords or modality
 -- values are retained in source-value columns.
+--
+-- Target: OMOP CDM v5.4 naming conventions. No constraint to a CDM table is
+-- declared here.
+-- * person_id and visit_occurrence_id: in a site deployment these are the
+--   integer keys of the local OMOP PERSON and VISIT_OCCURRENCE tables. The
+--   extractor writes salted-hash placeholders that need BIGINT and do not fit
+--   the CDM integer type.
+-- * rt_source_value and rt_source_path are TEXT: DICOM keywords and nested
+--   paths can exceed the varchar(50) used for CDM *_source_value columns.
+-- * rt_source_path: item-indexed location of the value, with 1-based item
+--   positions in DICOM order (BeamSequence[2].ControlPointSequence[5].GantryAngle);
+--   the plain keyword for top-level attributes. Rows from one item share a prefix.
 
 CREATE TABLE IF NOT EXISTS rt_occurrence (
     rt_occurrence_id BIGINT PRIMARY KEY,
@@ -42,6 +54,7 @@ CREATE TABLE IF NOT EXISTS rt_feature (
     feature_datetime TIMESTAMP,
     feature_type_concept_id INTEGER NOT NULL DEFAULT 0,
     rt_source_value TEXT,
+    rt_source_path TEXT,
     source_file TEXT NOT NULL
 );
 

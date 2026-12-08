@@ -23,7 +23,6 @@ from zipfile import ZipFile
 import pandas as pd
 import psutil
 import pydicom
-from scipy.stats import beta
 
 REPOSITORY_ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(REPOSITORY_ROOT))
@@ -113,6 +112,7 @@ class ExpectedFeature:
     source_value: str
     value_as_string: str | None
     value_as_number: float | None
+    source_path: str
 
 
 def oracle_string(value: Any) -> str | None:
@@ -151,6 +151,7 @@ def add_present_fields(
     expected: list[ExpectedFeature],
     dataset: pydicom.Dataset,
     fields: Iterable[tuple[str, str, str | None]],
+    prefix: str = "",
 ) -> None:
     for keyword, concept_name, _unit in fields:
         if hasattr(dataset, keyword):
@@ -161,20 +162,28 @@ def add_present_fields(
                     keyword,
                     oracle_string(value),
                     oracle_number(value),
+                    prefix + keyword,
                 )
             )
 
 
+def numbered_items(parent: Any, sequence: str, prefix: str = ""):
+    """Yield (path prefix, item) for each item of a sequence, counting from 1."""
+    number = 0
+    for item in getattr(parent, sequence, []) or []:
+        number += 1
+        yield "%s%s[%d]." % (prefix, sequence, number), item
+
+
 def expected_features(dataset: pydicom.Dataset) -> list[ExpectedFeature]:
-    """Build an independent tag-level oracle from the source DICOM dataset."""
+    """Build the separately implemented tag-level reference oracle for one DICOM dataset."""
     expected: list[ExpectedFeature] = []
     add_present_fields(expected, dataset, COMMON_FIELDS)
     modality = oracle_string(getattr(dataset, "Modality", "UNKNOWN_MODALITY"))
 
     if modality == "RTPLAN":
         add_present_fields(expected, dataset, PLAN_FIELDS)
-        metersets: dict[str, Any] = {}
-        for group in getattr(dataset, "FractionGroupSequence", []) or []:
+        for group_at, group in numbered_items(dataset, "FractionGroupSequence"):
             add_present_fields(
                 expected,
                 group,
@@ -188,12 +197,27 @@ def expected_features(dataset: pydicom.Dataset) -> list[ExpectedFeature]:
                         None,
                     ),
                 ),
+                group_at,
             )
-            for reference in getattr(group, "ReferencedBeamSequence", []) or []:
-                number = oracle_string(getattr(reference, "ReferencedBeamNumber", None))
-                if number is not None and hasattr(reference, "BeamMeterset"):
-                    metersets[number] = reference.BeamMeterset
-        for index, beam in enumerate(getattr(dataset, "BeamSequence", []) or []):
+            for reference_at, reference in numbered_items(group, "ReferencedBeamSequence", group_at):
+                add_present_fields(
+                    expected,
+                    reference,
+                    (("ReferencedBeamNumber", "REFERENCED_BEAM_NUMBER", None),),
+                    reference_at,
+                )
+                if hasattr(reference, "BeamMeterset"):
+                    value = reference.BeamMeterset
+                    expected.append(
+                        ExpectedFeature(
+                            "BEAM_MU",
+                            "FractionGroupSequence.ReferencedBeamSequence.BeamMeterset",
+                            oracle_string(value),
+                            oracle_number(value),
+                            reference_at + "BeamMeterset",
+                        )
+                    )
+        for beam_at, beam in numbered_items(dataset, "BeamSequence"):
             add_present_fields(
                 expected,
                 beam,
@@ -207,19 +231,9 @@ def expected_features(dataset: pydicom.Dataset) -> list[ExpectedFeature]:
                     ("PrimaryDosimeterUnit", "PRIMARY_DOSIMETER_UNIT", None),
                     ("NumberOfControlPoints", "NUMBER_OF_CONTROL_POINTS", None),
                 ),
+                beam_at,
             )
-            beam_number = oracle_string(getattr(beam, "BeamNumber", index + 1))
-            if beam_number in metersets:
-                value = metersets[beam_number]
-                expected.append(
-                    ExpectedFeature(
-                        "BEAM_MU",
-                        "FractionGroupSequence.ReferencedBeamSequence.BeamMeterset",
-                        oracle_string(value),
-                        oracle_number(value),
-                    )
-                )
-            for point in getattr(beam, "ControlPointSequence", []) or []:
+            for point_at, point in numbered_items(beam, "ControlPointSequence", beam_at):
                 add_present_fields(
                     expected,
                     point,
@@ -232,6 +246,7 @@ def expected_features(dataset: pydicom.Dataset) -> list[ExpectedFeature]:
                         ),
                         ("PatientSupportAngle", "CONTROL_POINT_COUCH_ANGLE", None),
                     ),
+                    point_at,
                 )
 
     elif modality == "RTDOSE":
@@ -244,9 +259,10 @@ def expected_features(dataset: pydicom.Dataset) -> list[ExpectedFeature]:
                     "GridFrameOffsetVector",
                     str(value),
                     float(value),
+                    "GridFrameOffsetVector",
                 )
             )
-        for dvh in getattr(dataset, "DVHSequence", []) or []:
+        for dvh_at, dvh in numbered_items(dataset, "DVHSequence"):
             add_present_fields(
                 expected,
                 dvh,
@@ -258,22 +274,19 @@ def expected_features(dataset: pydicom.Dataset) -> list[ExpectedFeature]:
                     ("DVHMaximumDose", "DVH_MAXIMUM_DOSE", None),
                     ("DVHMeanDose", "DVH_MEAN_DOSE", None),
                 ),
+                dvh_at,
             )
-            references = getattr(dvh, "DVHReferencedROISequence", []) or []
-            if references and hasattr(references[0], "ReferencedROINumber"):
-                value = references[0].ReferencedROINumber
-                expected.append(
-                    ExpectedFeature(
-                        "REFERENCED_ROI_NUMBER",
-                        "ReferencedROINumber",
-                        oracle_string(value),
-                        oracle_number(value),
-                    )
+            for roi_at, reference in list(numbered_items(dvh, "DVHReferencedROISequence", dvh_at))[:1]:
+                add_present_fields(
+                    expected,
+                    reference,
+                    (("ReferencedROINumber", "REFERENCED_ROI_NUMBER", None),),
+                    roi_at,
                 )
 
     elif modality == "RTSTRUCT":
         add_present_fields(expected, dataset, STRUCT_FIELDS)
-        for roi in getattr(dataset, "StructureSetROISequence", []) or []:
+        for roi_at, roi in numbered_items(dataset, "StructureSetROISequence"):
             add_present_fields(
                 expected,
                 roi,
@@ -283,27 +296,29 @@ def expected_features(dataset: pydicom.Dataset) -> list[ExpectedFeature]:
                     ("ROIDescription", "ROI_DESCRIPTION", None),
                     ("ROIGenerationAlgorithm", "ROI_GENERATION_ALGORITHM", None),
                 ),
+                roi_at,
             )
-        for observation in getattr(dataset, "RTROIObservationsSequence", []) or []:
+        for observation_at, observation in numbered_items(dataset, "RTROIObservationsSequence"):
             add_present_fields(
                 expected,
                 observation,
                 (
+                    ("ReferencedROINumber", "REFERENCED_ROI_NUMBER", None),
                     ("ROIObservationLabel", "ROI_OBSERVATION_LABEL", None),
                     ("RTROIInterpretedType", "ROI_INTERPRETED_TYPE", None),
                 ),
+                observation_at,
             )
-        for contour in getattr(dataset, "ROIContourSequence", []) or []:
-            if hasattr(contour, "ROIDisplayColor"):
-                value = contour.ROIDisplayColor
-                expected.append(
-                    ExpectedFeature(
-                        "ROI_DISPLAY_COLOR",
-                        "ROIDisplayColor",
-                        oracle_string(value),
-                        oracle_number(value),
-                    )
-                )
+        for contour_at, contour in numbered_items(dataset, "ROIContourSequence"):
+            add_present_fields(
+                expected,
+                contour,
+                (
+                    ("ReferencedROINumber", "REFERENCED_ROI_NUMBER", None),
+                    ("ROIDisplayColor", "ROI_DISPLAY_COLOR", None),
+                ),
+                contour_at,
+            )
             sequence = getattr(contour, "ContourSequence", []) or []
             expected.append(
                 ExpectedFeature(
@@ -311,6 +326,7 @@ def expected_features(dataset: pydicom.Dataset) -> list[ExpectedFeature]:
                     "ContourSequence",
                     str(len(sequence)),
                     float(len(sequence)),
+                    contour_at + "ContourSequence",
                 )
             )
             point_count = sum(
@@ -322,19 +338,14 @@ def expected_features(dataset: pydicom.Dataset) -> list[ExpectedFeature]:
                     "NumberOfContourPoints",
                     str(point_count),
                     float(point_count),
+                    contour_at + "ContourSequence.NumberOfContourPoints",
                 )
             )
 
     elif modality in {"CT", "MR", "RTIMAGE", "XA"}:
         add_present_fields(expected, dataset, IMAGE_FIELDS)
-        for exposure in getattr(dataset, "ExposureSequence", []) or []:
-            if hasattr(exposure, "KVP"):
-                value = exposure.KVP
-                expected.append(
-                    ExpectedFeature(
-                        "KVP", "KVP", oracle_string(value), oracle_number(value)
-                    )
-                )
+        for exposure_at, exposure in numbered_items(dataset, "ExposureSequence"):
+            add_present_fields(expected, exposure, (("KVP", "KVP", None),), exposure_at)
     return expected
 
 
@@ -387,6 +398,7 @@ def compare_features(
             candidates = actual_rows[
                 (actual_rows["feature_concept_name"] == expected.concept_name)
                 & (actual_rows["rt_source_value"] == expected.source_value)
+                & (actual_rows["rt_source_path"] == expected.source_path)
             ]
             match_index = next(
                 (
@@ -403,6 +415,7 @@ def compare_features(
                         "type": "missing_or_incorrect",
                         "concept": expected.concept_name,
                         "source_value": expected.source_value,
+                        "source_path": expected.source_path,
                     }
                 )
             else:
@@ -416,6 +429,7 @@ def compare_features(
                     "type": "unexpected",
                     "concept": str(row["feature_concept_name"]),
                     "source_value": str(row["rt_source_value"]),
+                    "source_path": str(row["rt_source_path"]),
                 }
             )
     return {
@@ -428,13 +442,6 @@ def compare_features(
         "numeric_tolerance": NUMERIC_TOLERANCE,
         "discrepancies": discrepancies,
     }
-
-
-def exact_interval(successes: int, trials: int, confidence: float = 0.95) -> tuple[float, float]:
-    alpha = 1 - confidence
-    lower = 0.0 if successes == 0 else float(beta.ppf(alpha / 2, successes, trials - successes + 1))
-    upper = 1.0 if successes == trials else float(beta.ppf(1 - alpha / 2, successes + 1, trials - successes))
-    return lower, upper
 
 
 def canonical_hash(frame: pd.DataFrame) -> str:
@@ -601,6 +608,76 @@ def validate_example_query(
     }
 
 
+def validate_dose_roi_query(
+    public_dir: Path, occurrences: pd.DataFrame, features: pd.DataFrame
+) -> dict[str, Any]:
+    """Run examples/dose_outcome_query.sql for every ROI of a public RT Dose and
+    RT Structure Set pair and compare with the DICOM files read directly.
+
+    The outcome row is synthetic: the fixtures contain no clinical outcomes.
+    """
+    source = public_dir / "dicompyler-core"
+    dose = pydicom.dcmread(source / "rtdose.dcm", force=True, stop_before_pixels=True)
+    structures = pydicom.dcmread(source / "rtss.dcm", force=True, stop_before_pixels=True)
+    names = {int(roi.ROINumber): str(roi.ROIName) for roi in structures.StructureSetROISequence}
+    truth = {
+        names[int(item.DVHReferencedROISequence[0].ReferencedROINumber)]: float(item.DVHMeanDose)
+        for item in dose.DVHSequence
+    }
+
+    pair = occurrences[
+        occurrences["source_file"].isin(["dicompyler-core/rtdose.dcm", "dicompyler-core/rtss.dcm"])
+    ]
+    rows = features[features["rt_occurrence_id"].isin(pair["rt_occurrence_id"])]
+    connection = sqlite3.connect(":memory:")
+    connection.executescript((REPOSITORY_ROOT / "radium_schema.sql").read_text(encoding="utf-8"))
+    connection.execute(
+        "CREATE TABLE concept (concept_id BIGINT PRIMARY KEY, concept_code TEXT, "
+        "concept_name TEXT, vocabulary_id TEXT)"
+    )
+    connection.execute(
+        "CREATE TABLE condition_occurrence (person_id BIGINT, condition_concept_id INTEGER, "
+        "condition_start_date DATE)"
+    )
+    pair.drop(columns="source_group").to_sql("rt_occurrence", connection, if_exists="append", index=False)
+    rows.drop(columns=["source_group", "feature_concept_name"]).to_sql(
+        "rt_feature", connection, if_exists="append", index=False
+    )
+    concept_vocabulary_dataframe()[
+        ["concept_id", "concept_code", "concept_name", "vocabulary_id"]
+    ].to_sql("concept", connection, if_exists="append", index=False)
+    connection.execute(
+        "INSERT INTO condition_occurrence VALUES (?, 1, '2000-01-01')",
+        (int(pair["person_id"].iloc[0]),),
+    )
+    query = (REPOSITORY_ROOT / "examples" / "dose_outcome_query.sql").read_text(encoding="utf-8")
+    checked = []
+    for name, expected in sorted(truth.items()):
+        result = connection.execute(
+            query, {"roi_name": name, "min_mean_dose_gy": 0, "outcome_concept_id": 1}
+        ).fetchall()
+        value = float(result[0][2]) if len(result) == 1 else None
+        checked.append(
+            {
+                "roi_name": name,
+                "dicom_mean_dose_gy": expected,
+                "query_mean_dose_gy": value,
+                "rows": len(result),
+                "match": value is not None and abs(value - expected) <= NUMERIC_TOLERANCE,
+            }
+        )
+    connection.close()
+    return {
+        "query": "examples/dose_outcome_query.sql",
+        "fixture_pair": "dicompyler-core rtdose.dcm and rtss.dcm",
+        "outcome_rows": "synthetic",
+        "rois_checked": len(checked),
+        "rois_matched": sum(item["match"] for item in checked),
+        "passed": bool(checked) and all(item["match"] for item in checked),
+        "results": checked,
+    }
+
+
 def write_results_csv(results: dict[str, Any], path: Path) -> None:
     rows = []
     metrics = (
@@ -631,15 +708,12 @@ def write_results_csv(results: dict[str, Any], path: Path) -> None:
         ),
     )
     for name, numerator, denominator in metrics:
-        lower, upper = exact_interval(int(numerator), int(denominator))
         rows.append(
             {
                 "metric": name,
                 "numerator": numerator,
                 "denominator": denominator,
                 "proportion": numerator / denominator,
-                "ci_95_lower": lower,
-                "ci_95_upper": upper,
             }
         )
     pd.DataFrame(rows).to_csv(path, index=False)
@@ -653,9 +727,6 @@ def human_report(results: dict[str, Any]) -> str:
     performance = results["performance"]
     modalities = ", ".join(
         f"{name}={count}" for name, count in sorted(corpus["modalities"].items())
-    )
-    feature_lower, feature_upper = exact_interval(
-        feature["matched_values"], feature["expected_supported_values"]
     )
     return f"""# RADIUM Validation Report
 
@@ -687,35 +758,38 @@ protected institutional source data.
 | --- | ---: |
 | Public parse success | {corpus['public_processed']}/{corpus['public_logical_inputs']} ({100 * corpus['public_processed'] / corpus['public_logical_inputs']:.2f}%) |
 | Eligible occurrence completeness | {occurrence['matched']}/{occurrence['eligible']} ({100 * occurrence['completeness']:.2f}%) |
-| Supported field values matched | {feature['matched_values']}/{feature['expected_supported_values']} ({100 * feature['completeness']:.2f}%; exact 95% CI {100 * feature_lower:.2f}%-{100 * feature_upper:.2f}%) |
+| Supported field values matched | {feature['matched_values']}/{feature['expected_supported_values']} ({100 * feature['completeness']:.2f}%) |
 | Unexpected/incorrect feature values | {feature['incorrect_or_unexpected_values']} |
 | Expected failures classified | {results['failure_validation']['correctly_classified']}/{results['failure_validation']['expected_failures']} |
 | Orphan features | {integrity['orphan_features']} |
 | Duplicate occurrence IDs / feature IDs | {integrity['duplicate_occurrence_ids']} / {integrity['duplicate_feature_ids']} |
 | Deterministic reruns | {results['reproducibility']['identical_runs']}/{results['reproducibility']['runs']} |
 | Plan-fraction example query | {results['query_validation']['rows']} expected row; intent CURATIVE, 30 fractions |
-| Median end-to-end runtime | {performance['median_duration_seconds']:.3f} s over {performance['repetitions']} runs |
-| Median throughput | {performance['median_throughput_inputs_per_second']:.1f} logical inputs/s |
-| Median peak RSS | {performance['median_peak_rss_mib']:.1f} MiB |
+| Dose-by-ROI example query | {results['dose_roi_query_validation']['rois_matched']}/{results['dose_roi_query_validation']['rois_checked']} ROI mean doses equal to the DICOM values |
+| Median end-to-end runtime | {performance['median_duration_seconds']:.2f} s over {performance['repetitions']} runs |
+| Median throughput | {performance['median_throughput_inputs_per_second']:.0f} logical inputs/s |
+| Median peak RSS | {performance['median_peak_rss_mib']:.0f} MiB |
 
-Exact 95% Clopper-Pearson intervals are reported for proportions. No inferential
-hypothesis tests or significance threshold were used because this is a
-descriptive software-feasibility validation.
+Results are descriptive counts and proportions from a deterministic conformance
+evaluation of a purposively assembled corpus, and they describe that corpus. No
+inferential hypothesis tests or significance threshold were used.
 
 ## Integrity and reproducibility
 
-The validator independently read source tags and nested sequences with pydicom
-and compared them with exported rows. It did not call the extractor's feature
-mapping functions. Categorical and text values required exact equality; numeric
-values used an absolute tolerance of `{NUMERIC_TOLERANCE}`. Three runs produced
-the same canonical hashes for occurrence and feature outputs.
+A separately implemented reference oracle read source tags and nested sequences
+with pydicom, the same library the extractor uses, and compared them with
+exported rows one to one within each object on concept, source keyword and
+item-indexed source path. It did not call the extractor's feature-mapping or path
+functions. Serialized values required exact equality and numeric
+projections an absolute difference of at most `{NUMERIC_TOLERANCE}`. Three runs
+produced the same canonical hashes for occurrence and feature outputs.
 
 ## Required limitations
 
 - The public corpus is curated, not a probability sample of clinical practice,
   and does not establish multi-institutional deployment or universal vendor
   coverage.
-- RTIMAGE is represented by a conformant synthetic fixture, not a clinical
+- RTIMAGE is represented by a synthetic fixture, not a clinical
   vendor export.
 - Manufacturer labels in public examples show limited technical diversity; they
   do not establish independent institutional validation.
@@ -733,7 +807,14 @@ the same canonical hashes for occurrence and feature outputs.
 - pandas {results['environment']['pandas']}
 - Platform: {results['environment']['platform']}
 - Memory: {results['environment']['memory_gib']:.1f} GiB
+- Processor: {results['environment']['processor']}, {results['environment']['logical_cpus']} logical CPUs
 """
+
+
+def cpu_name() -> str:
+    if platform.system() == "Darwin":
+        return subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
+    return platform.processor() or platform.machine()
 
 
 def main() -> None:
@@ -820,14 +901,15 @@ def main() -> None:
         occurrences[occurrences["source_group"] == "synthetic"],
         features[features["source_group"] == "synthetic"],
     )
+    dose_roi_query = validate_dose_roi_query(args.public_dir, occurrences, features)
     results: dict[str, Any] = {
-        "validation_version": "RADIUM-0.2.0",
-        "as_of_date": "2026-08-12",
+        "validation_version": "RADIUM-0.2.1",
+        "as_of_date": "2026-12-08",
         "method": {
-            "oracle": "independent direct pydicom tag and nested-sequence reads",
+            "oracle": "separately implemented reference oracle: direct pydicom tag and nested-sequence reads",
+            "matching": "one-to-one on object, concept, source keyword, item-indexed path, exact serialized value and numeric projection",
             "numeric_absolute_tolerance": NUMERIC_TOLERANCE,
             "categorical_comparison": "exact",
-            "confidence_intervals": "two-sided exact Clopper-Pearson, 95%",
             "inferential_tests": "none; descriptive software-feasibility validation",
         },
         "corpus": {
@@ -881,12 +963,15 @@ def main() -> None:
         },
         "performance": performance,
         "query_validation": query_validation,
+        "dose_roi_query_validation": dose_roi_query,
         "environment": {
             "python": platform.python_version(),
             "pydicom": pydicom.__version__,
             "pandas": pd.__version__,
             "platform": platform.platform(),
             "memory_gib": round(psutil.virtual_memory().total / (1024**3), 3),
+            "processor": cpu_name(),
+            "logical_cpus": psutil.cpu_count(),
         },
         "limitations": [
             "Curated fixtures are not a representative clinical or institutional sample.",
@@ -910,6 +995,8 @@ def main() -> None:
         blockers.append("failure classification")
     if not query_validation["passed"]:
         blockers.append("example query")
+    if not dose_roi_query["passed"]:
+        blockers.append("dose-by-ROI query")
     results["status"] = "ready_to_share" if not blockers else "needs_revision"
     results["blockers"] = blockers
 

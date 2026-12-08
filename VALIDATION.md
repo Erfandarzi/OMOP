@@ -28,35 +28,38 @@ protected institutional source data.
 | --- | ---: |
 | Public parse success | 121/121 (100.00%) |
 | Eligible occurrence completeness | 130/130 (100.00%) |
-| Supported field values matched | 4031/4031 (100.00%; exact 95% CI 99.91%-100.00%) |
+| Supported field values matched | 4179/4179 (100.00%) |
 | Unexpected/incorrect feature values | 0 |
 | Expected failures classified | 4/4 |
 | Orphan features | 0 |
 | Duplicate occurrence IDs / feature IDs | 0 / 0 |
 | Deterministic reruns | 3/3 |
 | Plan-fraction example query | 1 expected row; intent CURATIVE, 30 fractions |
-| Median end-to-end runtime | 0.858 s over 5 runs |
-| Median throughput | 156.1 logical inputs/s |
-| Median peak RSS | 101.4 MiB |
+| Dose-by-ROI example query | 9/9 ROI mean doses equal to the DICOM values |
+| Median end-to-end runtime | 1.03 s over 5 runs |
+| Median throughput | 130 logical inputs/s |
+| Median peak RSS | 98 MiB |
 
-Exact 95% Clopper-Pearson intervals are reported for proportions. No inferential
-hypothesis tests or significance threshold were used because this is a
-descriptive software-feasibility validation.
+Results are descriptive counts and proportions from a deterministic conformance
+evaluation of a purposively assembled corpus, and they describe that corpus. No
+inferential hypothesis tests or significance threshold were used.
 
 ## Integrity and reproducibility
 
-The validator independently read source tags and nested sequences with pydicom
-and compared them with exported rows. It did not call the extractor's feature
-mapping functions. Categorical and text values required exact equality; numeric
-values used an absolute tolerance of `1e-06`. Three runs produced
-the same canonical hashes for occurrence and feature outputs.
+A separately implemented reference oracle read source tags and nested sequences
+with pydicom, the same library the extractor uses, and compared them with
+exported rows one to one within each object on concept, source keyword and
+item-indexed source path. It did not call the extractor's feature-mapping or path
+functions. Serialized values required exact equality and numeric
+projections an absolute difference of at most `1e-06`. Three runs
+produced the same canonical hashes for occurrence and feature outputs.
 
 ## Required limitations
 
 - The public corpus is curated, not a probability sample of clinical practice,
   and does not establish multi-institutional deployment or universal vendor
   coverage.
-- RTIMAGE is represented by a conformant synthetic fixture, not a clinical
+- RTIMAGE is represented by a synthetic fixture, not a clinical
   vendor export.
 - Manufacturer labels in public examples show limited technical diversity; they
   do not establish independent institutional validation.
@@ -72,5 +75,6 @@ the same canonical hashes for occurrence and feature outputs.
 - Python 3.12.10
 - pydicom 3.0.2
 - pandas 3.0.5
-- Platform: macOS-14.2.1-arm64-arm-64bit
+- Platform: macOS-27.0-arm64-arm-64bit
 - Memory: 16.0 GiB
+- Processor: Apple M1 Pro, 10 logical CPUs

@@ -1,0 +1,11 @@
+{
+  "without_path": {
+    "repeated_value_groups": 309,
+    "rows_in_those_groups": 1272
+  },
+  "with_path": {
+    "repeated_value_groups": 0,
+    "rows_in_those_groups": 0
+  },
+  "duplicate_object_concept_path": 0
+}

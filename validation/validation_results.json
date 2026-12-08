@@ -1,5 +1,5 @@
 {
-  "as_of_date": "2026-08-12",
+  "as_of_date": "2026-12-08",
   "blockers": [],
   "corpus": {
     "manufacturer_values": [
@@ -38,10 +38,85 @@
     "total_processed": 130,
     "unknown_or_unmapped_modality_occurrences": 1
   },
+  "dose_roi_query_validation": {
+    "fixture_pair": "dicompyler-core rtdose.dcm and rtss.dcm",
+    "outcome_rows": "synthetic",
+    "passed": true,
+    "query": "examples/dose_outcome_query.sql",
+    "results": [
+      {
+        "dicom_mean_dose_gy": 3.29907450685977,
+        "match": true,
+        "query_mean_dose_gy": 3.29907450685977,
+        "roi_name": "BODY",
+        "rows": 1
+      },
+      {
+        "dicom_mean_dose_gy": 0.56081753,
+        "match": true,
+        "query_mean_dose_gy": 0.56081753,
+        "roi_name": "Borders",
+        "rows": 1
+      },
+      {
+        "dicom_mean_dose_gy": 40.0966036902755,
+        "match": true,
+        "query_mean_dose_gy": 40.0966036902755,
+        "roi_name": "Breast",
+        "rows": 1
+      },
+      {
+        "dicom_mean_dose_gy": 4.62539474348025,
+        "match": true,
+        "query_mean_dose_gy": 4.62539474348025,
+        "roi_name": "Heart",
+        "rows": 1
+      },
+      {
+        "dicom_mean_dose_gy": 6.49481091498262,
+        "match": true,
+        "query_mean_dose_gy": 6.49481091498262,
+        "roi_name": "Lt Lung",
+        "rows": 1
+      },
+      {
+        "dicom_mean_dose_gy": 0.76826905,
+        "match": true,
+        "query_mean_dose_gy": 0.76826905,
+        "roi_name": "Nodes",
+        "rows": 1
+      },
+      {
+        "dicom_mean_dose_gy": 45.1431178082148,
+        "match": true,
+        "query_mean_dose_gy": 45.1431178082148,
+        "roi_name": "Scar",
+        "rows": 1
+      },
+      {
+        "dicom_mean_dose_gy": 102.076111745527,
+        "match": true,
+        "query_mean_dose_gy": 102.076111745527,
+        "roi_name": "Tumor Bed",
+        "rows": 1
+      },
+      {
+        "dicom_mean_dose_gy": 101.891559428916,
+        "match": true,
+        "query_mean_dose_gy": 101.891559428916,
+        "roi_name": "Tumor Bed Block",
+        "rows": 1
+      }
+    ],
+    "rois_checked": 9,
+    "rois_matched": 9
+  },
   "environment": {
+    "logical_cpus": 10,
     "memory_gib": 16.0,
     "pandas": "3.0.5",
-    "platform": "macOS-14.2.1-arm64-arm-64bit",
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "processor": "Apple M1 Pro",
     "pydicom": "3.0.2",
     "python": "3.12.10"
   },
@@ -57,12 +132,12 @@
   },
   "feature_validation": {
     "accuracy": 1.0,
-    "actual_supported_values": 4031,
+    "actual_supported_values": 4179,
     "completeness": 1.0,
     "discrepancies": [],
-    "expected_supported_values": 4031,
+    "expected_supported_values": 4179,
     "incorrect_or_unexpected_values": 0,
-    "matched_values": 4031,
+    "matched_values": 4179,
     "numeric_tolerance": 1e-06
   },
   "integrity": {
@@ -84,10 +159,10 @@
   ],
   "method": {
     "categorical_comparison": "exact",
-    "confidence_intervals": "two-sided exact Clopper-Pearson, 95%",
     "inferential_tests": "none; descriptive software-feasibility validation",
+    "matching": "one-to-one on object, concept, source keyword, item-indexed path, exact serialized value and numeric projection",
     "numeric_absolute_tolerance": 1e-06,
-    "oracle": "independent direct pydicom tag and nested-sequence reads"
+    "oracle": "separately implemented reference oracle: direct pydicom tag and nested-sequence reads"
   },
   "occurrence_validation": {
     "completeness": 1.0,
@@ -96,22 +171,22 @@
   },
   "performance": {
     "durations_seconds": [
-      0.824341,
-      0.840852,
-      0.858223,
-      0.859798,
-      1.003788
+      1.014261,
+      1.028721,
+      1.030156,
+      1.045435,
+      1.056155
     ],
     "measurement_scope": "end-to-end CLI startup and metadata-only extraction",
-    "median_duration_seconds": 0.858223,
-    "median_peak_rss_mib": 101.375,
-    "median_throughput_inputs_per_second": 156.137,
+    "median_duration_seconds": 1.030156,
+    "median_peak_rss_mib": 98.156,
+    "median_throughput_inputs_per_second": 130.077,
     "peak_rss_bytes_by_run": [
-      106102784,
-      106135552,
-      106299392,
-      106594304,
-      107495424
+      102547456,
+      102645760,
+      102924288,
+      103530496,
+      106102784
     ],
     "repetitions": 5
   },
@@ -133,10 +208,10 @@
   },
   "reproducibility": {
     "identical_runs": 3,
-    "rt_features_sha256": "36f4fcf7f05f5bf85468301ebe0e6f40c7a6660b99e43c09bd9fca23e77e46fd",
+    "rt_features_sha256": "cde9f87b75d5ba1c080da09ec9f31eb08f1adc591ea0bf56de9cc71d7e96a19a",
     "rt_occurrences_sha256": "5bc24d9b18e7596d1d61f01a5684eeee5338a8f64e8daceb3f88a5f31cf0d5a5",
     "runs": 3
   },
   "status": "ready_to_share",
-  "validation_version": "RADIUM-0.2.0"
+  "validation_version": "RADIUM-0.2.1"
 }

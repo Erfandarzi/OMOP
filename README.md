@@ -92,6 +92,8 @@ The normalized SQL schema separates standard and source concepts:
 - RADIUM extension concepts use identifiers above 2,000,000,000, are explicitly
   non-standard, and reside in `*_source_concept_id` fields.
 - Original modality values and DICOM keywords remain in source-value fields.
+- `rt_feature.rt_source_path` gives the item-indexed location of each value, for
+  example `BeamSequence[2].ControlPointSequence[5].GantryAngle`.
 - `feature_concept_name` is included in CSV exports for readability; normalized
   database queries resolve the name through the concept table.
 
@@ -100,19 +102,20 @@ See [`radium_schema.sql`](radium_schema.sql) and
 
 ## Reproducible validation
 
-The frozen validation suite used 121 public objects from pinned pydicom,
-dicompyler-core, and DoseMetrics revisions plus 13 synthetic logical inputs. It
-represented CT, MR, RTPLAN, RTSTRUCT, RTDOSE, RTIMAGE, and an unknown-modality
-case. An independent tag-level oracle matched **4,031/4,031 supported values**
-(100%; exact 95% CI, 99.91%-100%), all **130/130 eligible occurrences** were
+RADIUM 0.2.1 was evaluated with 121 public objects from pinned pydicom,
+dicompyler-core, and DoseMetrics revisions plus 13 synthetic logical inputs
+(CT, MR, RTPLAN, RTSTRUCT, RTDOSE, RTIMAGE, and an ultrasound object, which is a
+modality RADIUM does not map). A separately implemented reference oracle matched
+**4,179/4,179 supported values** on concept, item-indexed path and value (3,560
+non-empty, 619 present but empty), all **130/130 eligible occurrences** were
 created, all four deliberately invalid inputs received the expected failure
-classification, and three reruns produced identical hashes. No protected
-institutional source data were used.
+classification, and three reruns produced identical hashes. These counts
+describe this corpus. No protected institutional source data were used.
 
-On the frozen Python 3.12 environment, the median end-to-end time over five runs
-was 0.858 s for 134 logical inputs (156.1 inputs/s; 101.4 MiB median peak RSS).
-These measurements describe this metadata-only reference workload, not
-production database scalability.
+On an Apple M1 Pro (10 cores, 16 GB, macOS 27.0, Python 3.12.10), the median
+end-to-end time over five runs was 1.0 s for 134 logical inputs (about 130
+inputs/s; 98 MiB median peak RSS). These measurements describe this
+metadata-only reference workload, not production database scalability.
 
 Reproduce the analysis with:
 
@@ -121,6 +124,8 @@ python -m pip install -r requirements-validation.txt
 python validation/fetch_public_fixtures.py
 python validation/generate_synthetic_fixtures.py
 python validation/run_validation.py
+python validation/revision_audit.py
+python validation/nested_coverage.py
 ```
 
 Evidence and limitations are recorded in [`VALIDATION.md`](VALIDATION.md),
@@ -138,9 +143,10 @@ treatment-system write-back, or regulatory-grade de-identification.
 
 - [`examples/plan_fraction_query.sql`](examples/plan_fraction_query.sql) shows a
   plan-fraction quality-assurance query using governed source concepts.
-- [`examples/dose_outcome_query.sql`](examples/dose_outcome_query.sql) is an
-  explicitly illustrative pattern for linking a dose feature to an OMOP outcome;
-  the validation corpus does not contain clinical outcomes.
+- [`examples/dose_outcome_query.sql`](examples/dose_outcome_query.sql) selects
+  the DVH mean dose of a named structure; the ROI selection is checked in the
+  validation run. Its outcome join is illustrative, since the corpus contains no
+  clinical outcomes.
 
 ## Repository map
 
@@ -161,5 +167,5 @@ treatment-system write-back, or regulatory-grade de-identification.
 ## Citation
 
 ```text
-RADIUM: Universal Standard Data Model for Radiotherapy
+RADIUM: A Reproducible OMOP-Linked Representation of Selected Radiotherapy DICOM Metadata
 ```

@@ -80,7 +80,7 @@ def sha256(path: Path) -> str:
 
 def download(url: str, destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
-    request = urllib.request.Request(url, headers={"User-Agent": "RADIUM-validation/0.2.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "RADIUM-validation/0.2.1"})
     with urllib.request.urlopen(request, timeout=120) as response:
         destination.write_bytes(response.read())
 

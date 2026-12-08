@@ -41,7 +41,7 @@ import pydicom
 
 
 LOGGER = logging.getLogger("radium")
-VOCABULARY_VERSION = "RADIUM-0.2.0"
+VOCABULARY_VERSION = "RADIUM-0.2.1"
 CUSTOM_CONCEPT_START = 2_000_000_001
 
 
@@ -163,6 +163,8 @@ _LEGACY_CONCEPT_IDS: dict[str, int] = {
     "REVIEW_DATE": 1619,
     "REVIEW_TIME": 1620,
     "REVIEWER_NAME": 1621,
+    # Added in 0.2.1. Appended last so that earlier concept identifiers do not move.
+    "REFERENCED_BEAM_NUMBER": 1700,
 }
 
 # OHDSI reserves identifiers above 2 billion for locally created concepts.
@@ -219,6 +221,7 @@ RT_FEATURE_COLUMNS = [
     "feature_datetime",
     "feature_type_concept_id",
     "rt_source_value",
+    "rt_source_path",
     "source_file",
 ]
 
@@ -447,18 +450,24 @@ def feature_row(
     value: Any,
     *,
     occurrence_id: int,
-    row_key: Any = None,
+    source_path: str,
+    source_value: str,
     unit_concept_name: str | None = None,
     value_as_concept_id: int | None = None,
-    source_value: str | None = None,
 ) -> dict[str, Any]:
+    """Build one rt_feature row.
+
+    source_path is the item-indexed location of the value (1-based item positions
+    in DICOM order; the plain keyword for top-level attributes). Together with the
+    concept name it is unique within an object and keys the feature identifier.
+    """
     concept_id = CONCEPT_IDS[concept_name]
     unit_concept_id = CONCEPT_IDS.get(unit_concept_name) if unit_concept_name else None
     return {
         "rt_feature_id": stable_id(
             occurrence_id,
             concept_name,
-            row_key if row_key is not None else stringify(value),
+            source_path,
             salt=context.hash_salt,
         ),
         "rt_occurrence_id": occurrence_id,
@@ -474,8 +483,15 @@ def feature_row(
         "feature_datetime": dicom_datetime(ds),
         "feature_type_concept_id": 0,
         "rt_source_value": source_value,
+        "rt_source_path": source_path,
         "source_file": context.source_file,
     }
+
+
+def item_path(parent: str, sequence: str, position: int) -> str:
+    """Path of one sequence item; positions are 1-based, as in DICOM."""
+    step = f"{sequence}[{position}]"
+    return f"{parent}.{step}" if parent else step
 
 
 def add_dataset_attributes(
@@ -484,17 +500,22 @@ def add_dataset_attributes(
     context: ExtractionContext,
     occurrence_id: int,
     attributes: Iterable[tuple[str, str, str | None]],
+    *,
+    item: pydicom.Dataset | None = None,
+    path: str = "",
 ) -> None:
+    """Add present attributes of the dataset, or of one nested item at path."""
+    holder = ds if item is None else item
     for keyword, concept_name, unit in attributes:
-        if hasattr(ds, keyword):
+        if hasattr(holder, keyword):
             features.append(
                 feature_row(
                     ds,
                     context,
                     concept_name,
-                    get_value(ds, keyword),
+                    get_value(holder, keyword),
                     occurrence_id=occurrence_id,
-                    row_key=keyword,
+                    source_path=f"{path}.{keyword}" if path else keyword,
                     unit_concept_name=unit,
                     source_value=keyword,
                 )
@@ -560,92 +581,82 @@ def extract_rt_plan(
         ],
     )
 
-    beam_metersets: dict[str, Any] = {}
-    for group_index, group in enumerate(get_value(ds, "FractionGroupSequence", []) or []):
-        for keyword, concept_name, unit in [
-            ("FractionGroupNumber", "FRACTION_GROUP_NUMBER", None),
-            ("NumberOfFractionsPlanned", "NUMBER_OF_FRACTIONS_PLANNED", "FRACTION"),
-            ("NumberOfBeams", "NUMBER_OF_BEAMS", None),
-            ("NumberOfBrachyApplicationSetups", "NUMBER_OF_BRACHY_APPLICATION_SETUPS", None),
-        ]:
-            if hasattr(group, keyword):
-                features.append(
-                    feature_row(
-                        ds,
-                        context,
-                        concept_name,
-                        get_value(group, keyword),
-                        occurrence_id=occurrence_id,
-                        row_key=f"FractionGroupSequence[{group_index}].{keyword}",
-                        unit_concept_name=unit,
-                        source_value=keyword,
-                    )
-                )
-        for referenced_beam in get_value(group, "ReferencedBeamSequence", []) or []:
-            referenced_number = stringify(get_value(referenced_beam, "ReferencedBeamNumber"))
-            if referenced_number is not None and hasattr(referenced_beam, "BeamMeterset"):
-                beam_metersets[referenced_number] = get_value(referenced_beam, "BeamMeterset")
-
-    for beam_index, beam in enumerate(get_value(ds, "BeamSequence", []) or []):
-        beam_number = get_value(beam, "BeamNumber", beam_index + 1)
-        for keyword, concept_name, unit in [
-            ("BeamNumber", "BEAM_NUMBER", None),
-            ("BeamName", "BEAM_NAME", None),
-            ("BeamDescription", "BEAM_DESCRIPTION", None),
-            ("RadiationType", "RADIATION_TYPE", None),
-            ("BeamType", "BEAM_TYPE", None),
-            ("TreatmentMachineName", "TREATMENT_MACHINE", None),
-            ("PrimaryDosimeterUnit", "PRIMARY_DOSIMETER_UNIT", None),
-            ("NumberOfControlPoints", "NUMBER_OF_CONTROL_POINTS", None),
-        ]:
-            if hasattr(beam, keyword):
-                features.append(
-                    feature_row(
-                        ds,
-                        context,
-                        concept_name,
-                        get_value(beam, keyword),
-                        occurrence_id=occurrence_id,
-                        row_key=f"BeamSequence[{beam_number}].{keyword}",
-                        unit_concept_name=unit,
-                        source_value=keyword,
-                    )
-                )
-
-        beam_meterset = beam_metersets.get(stringify(beam_number))
-        if beam_meterset is not None:
-            features.append(
-                feature_row(
-                    ds,
-                    context,
-                    "BEAM_MU",
-                    beam_meterset,
-                    occurrence_id=occurrence_id,
-                    row_key=f"BeamSequence[{beam_number}].BeamMeterset",
-                    unit_concept_name="MU",
-                    source_value="FractionGroupSequence.ReferencedBeamSequence.BeamMeterset",
-                )
+    for group_position, group in enumerate(get_value(ds, "FractionGroupSequence", []) or [], 1):
+        group_path = item_path("", "FractionGroupSequence", group_position)
+        add_dataset_attributes(
+            features,
+            ds,
+            context,
+            occurrence_id,
+            [
+                ("FractionGroupNumber", "FRACTION_GROUP_NUMBER", None),
+                ("NumberOfFractionsPlanned", "NUMBER_OF_FRACTIONS_PLANNED", "FRACTION"),
+                ("NumberOfBeams", "NUMBER_OF_BEAMS", None),
+                ("NumberOfBrachyApplicationSetups", "NUMBER_OF_BRACHY_APPLICATION_SETUPS", None),
+            ],
+            item=group,
+            path=group_path,
+        )
+        # Meterset is kept for every referenced-beam item of every fraction group.
+        for position, reference in enumerate(get_value(group, "ReferencedBeamSequence", []) or [], 1):
+            reference_path = item_path(group_path, "ReferencedBeamSequence", position)
+            add_dataset_attributes(
+                features,
+                ds,
+                context,
+                occurrence_id,
+                [("ReferencedBeamNumber", "REFERENCED_BEAM_NUMBER", None)],
+                item=reference,
+                path=reference_path,
             )
-
-        for cp_index, cp in enumerate(get_value(beam, "ControlPointSequence", []) or []):
-            for keyword, concept_name in [
-                ("GantryAngle", "CONTROL_POINT_GANTRY_ANGLE"),
-                ("BeamLimitingDeviceAngle", "CONTROL_POINT_COLLIMATOR_ANGLE"),
-                ("PatientSupportAngle", "CONTROL_POINT_COUCH_ANGLE"),
-            ]:
-                if hasattr(cp, keyword):
-                    features.append(
-                        feature_row(
-                            ds,
-                            context,
-                            concept_name,
-                            get_value(cp, keyword),
-                            occurrence_id=occurrence_id,
-                            row_key=f"BeamSequence[{beam_number}].ControlPointSequence[{cp_index}].{keyword}",
-                            unit_concept_name="DEGREE",
-                            source_value=keyword,
-                        )
+            if hasattr(reference, "BeamMeterset"):
+                features.append(
+                    feature_row(
+                        ds,
+                        context,
+                        "BEAM_MU",
+                        get_value(reference, "BeamMeterset"),
+                        occurrence_id=occurrence_id,
+                        source_path=f"{reference_path}.BeamMeterset",
+                        unit_concept_name="MU",
+                        source_value="FractionGroupSequence.ReferencedBeamSequence.BeamMeterset",
                     )
+                )
+
+    for beam_position, beam in enumerate(get_value(ds, "BeamSequence", []) or [], 1):
+        beam_path = item_path("", "BeamSequence", beam_position)
+        add_dataset_attributes(
+            features,
+            ds,
+            context,
+            occurrence_id,
+            [
+                ("BeamNumber", "BEAM_NUMBER", None),
+                ("BeamName", "BEAM_NAME", None),
+                ("BeamDescription", "BEAM_DESCRIPTION", None),
+                ("RadiationType", "RADIATION_TYPE", None),
+                ("BeamType", "BEAM_TYPE", None),
+                ("TreatmentMachineName", "TREATMENT_MACHINE", None),
+                ("PrimaryDosimeterUnit", "PRIMARY_DOSIMETER_UNIT", None),
+                ("NumberOfControlPoints", "NUMBER_OF_CONTROL_POINTS", None),
+            ],
+            item=beam,
+            path=beam_path,
+        )
+        for position, point in enumerate(get_value(beam, "ControlPointSequence", []) or [], 1):
+            add_dataset_attributes(
+                features,
+                ds,
+                context,
+                occurrence_id,
+                [
+                    ("GantryAngle", "CONTROL_POINT_GANTRY_ANGLE", "DEGREE"),
+                    ("BeamLimitingDeviceAngle", "CONTROL_POINT_COLLIMATOR_ANGLE", "DEGREE"),
+                    ("PatientSupportAngle", "CONTROL_POINT_COUCH_ANGLE", "DEGREE"),
+                ],
+                item=point,
+                path=item_path(beam_path, "ControlPointSequence", position),
+            )
     return features
 
 
@@ -676,47 +687,43 @@ def extract_rt_dose(
                 "GRID_FRAME_OFFSET_VECTOR_LENGTH",
                 len(ds.GridFrameOffsetVector),
                 occurrence_id=occurrence_id,
-                row_key="GridFrameOffsetVector.length",
+                source_path="GridFrameOffsetVector",
                 source_value="GridFrameOffsetVector",
             )
         )
 
-    for dvh_index, dvh in enumerate(get_value(ds, "DVHSequence", []) or []):
-        referenced_roi_sequence = get_value(dvh, "DVHReferencedROISequence", []) or []
-        roi_item = referenced_roi_sequence[0] if referenced_roi_sequence else None
-        roi_ref = get_value(roi_item, "ReferencedROINumber") if roi_item else None
-        for keyword, concept_name, unit in [
-            ("DVHType", "DVH_TYPE", None),
-            ("DoseUnits", "DVH_DOSE_UNITS", None),
-            ("DVHVolumeUnits", "DVH_VOLUME_UNITS", None),
-            ("DVHMinimumDose", "DVH_MINIMUM_DOSE", "GY"),
-            ("DVHMaximumDose", "DVH_MAXIMUM_DOSE", "GY"),
-            ("DVHMeanDose", "DVH_MEAN_DOSE", "GY"),
-        ]:
-            if hasattr(dvh, keyword):
-                features.append(
-                    feature_row(
-                        ds,
-                        context,
-                        concept_name,
-                        get_value(dvh, keyword),
-                        occurrence_id=occurrence_id,
-                        row_key=f"DVHSequence[{dvh_index}].ROI[{roi_ref}].{keyword}",
-                        unit_concept_name=unit,
-                        source_value=keyword,
-                    )
-                )
-        if roi_ref is not None:
-            features.append(
-                feature_row(
-                    ds,
-                    context,
-                    "REFERENCED_ROI_NUMBER",
-                    roi_ref,
-                    occurrence_id=occurrence_id,
-                    row_key=f"DVHSequence[{dvh_index}].ReferencedROINumber",
-                    source_value="ReferencedROINumber",
-                )
+    for dvh_position, dvh in enumerate(get_value(ds, "DVHSequence", []) or [], 1):
+        dvh_path = item_path("", "DVHSequence", dvh_position)
+        # DVH dose statistics are expressed in the item's DoseUnits. A source unit
+        # is assigned only for GY; other values (for example RELATIVE) get none and
+        # remain visible in the DVH_DOSE_UNITS row.
+        dose_unit = "GY" if stringify(get_value(dvh, "DoseUnits")) == "GY" else None
+        add_dataset_attributes(
+            features,
+            ds,
+            context,
+            occurrence_id,
+            [
+                ("DVHType", "DVH_TYPE", None),
+                ("DoseUnits", "DVH_DOSE_UNITS", None),
+                ("DVHVolumeUnits", "DVH_VOLUME_UNITS", None),
+                ("DVHMinimumDose", "DVH_MINIMUM_DOSE", dose_unit),
+                ("DVHMaximumDose", "DVH_MAXIMUM_DOSE", dose_unit),
+                ("DVHMeanDose", "DVH_MEAN_DOSE", dose_unit),
+            ],
+            item=dvh,
+            path=dvh_path,
+        )
+        references = get_value(dvh, "DVHReferencedROISequence", []) or []
+        if references:
+            add_dataset_attributes(
+                features,
+                ds,
+                context,
+                occurrence_id,
+                [("ReferencedROINumber", "REFERENCED_ROI_NUMBER", None)],
+                item=references[0],
+                path=item_path(dvh_path, "DVHReferencedROISequence", 1),
             )
     return features
 
@@ -741,61 +748,52 @@ def extract_rt_struct(
         ],
     )
 
-    for roi in get_value(ds, "StructureSetROISequence", []) or []:
-        roi_number = get_value(roi, "ROINumber")
-        for keyword, concept_name in [
-            ("ROINumber", "ROI_NUMBER"),
-            ("ROIName", "ROI_NAME"),
-            ("ROIDescription", "ROI_DESCRIPTION"),
-            ("ROIGenerationAlgorithm", "ROI_GENERATION_ALGORITHM"),
-        ]:
-            if hasattr(roi, keyword):
-                features.append(
-                    feature_row(
-                        ds,
-                        context,
-                        concept_name,
-                        get_value(roi, keyword),
-                        occurrence_id=occurrence_id,
-                        row_key=f"StructureSetROISequence[{roi_number}].{keyword}",
-                        source_value=keyword,
-                    )
-                )
+    for position, roi in enumerate(get_value(ds, "StructureSetROISequence", []) or [], 1):
+        add_dataset_attributes(
+            features,
+            ds,
+            context,
+            occurrence_id,
+            [
+                ("ROINumber", "ROI_NUMBER", None),
+                ("ROIName", "ROI_NAME", None),
+                ("ROIDescription", "ROI_DESCRIPTION", None),
+                ("ROIGenerationAlgorithm", "ROI_GENERATION_ALGORITHM", None),
+            ],
+            item=roi,
+            path=item_path("", "StructureSetROISequence", position),
+        )
 
-    for observation in get_value(ds, "RTROIObservationsSequence", []) or []:
-        roi_number = get_value(observation, "ReferencedROINumber")
-        for keyword, concept_name in [
-            ("ROIObservationLabel", "ROI_OBSERVATION_LABEL"),
-            ("RTROIInterpretedType", "ROI_INTERPRETED_TYPE"),
-        ]:
-            if hasattr(observation, keyword):
-                features.append(
-                    feature_row(
-                        ds,
-                        context,
-                        concept_name,
-                        get_value(observation, keyword),
-                        occurrence_id=occurrence_id,
-                        row_key=f"RTROIObservationsSequence[{roi_number}].{keyword}",
-                        source_value=keyword,
-                    )
-                )
+    for position, observation in enumerate(get_value(ds, "RTROIObservationsSequence", []) or [], 1):
+        add_dataset_attributes(
+            features,
+            ds,
+            context,
+            occurrence_id,
+            [
+                ("ReferencedROINumber", "REFERENCED_ROI_NUMBER", None),
+                ("ROIObservationLabel", "ROI_OBSERVATION_LABEL", None),
+                ("RTROIInterpretedType", "ROI_INTERPRETED_TYPE", None),
+            ],
+            item=observation,
+            path=item_path("", "RTROIObservationsSequence", position),
+        )
 
-    for contour in get_value(ds, "ROIContourSequence", []) or []:
-        roi_number = get_value(contour, "ReferencedROINumber")
+    for position, contour in enumerate(get_value(ds, "ROIContourSequence", []) or [], 1):
+        contour_path = item_path("", "ROIContourSequence", position)
         contour_sequence = get_value(contour, "ContourSequence", []) or []
-        if hasattr(contour, "ROIDisplayColor"):
-            features.append(
-                feature_row(
-                    ds,
-                    context,
-                    "ROI_DISPLAY_COLOR",
-                    get_value(contour, "ROIDisplayColor"),
-                    occurrence_id=occurrence_id,
-                    row_key=f"ROIContourSequence[{roi_number}].ROIDisplayColor",
-                    source_value="ROIDisplayColor",
-                )
-            )
+        add_dataset_attributes(
+            features,
+            ds,
+            context,
+            occurrence_id,
+            [
+                ("ReferencedROINumber", "REFERENCED_ROI_NUMBER", None),
+                ("ROIDisplayColor", "ROI_DISPLAY_COLOR", None),
+            ],
+            item=contour,
+            path=contour_path,
+        )
         features.append(
             feature_row(
                 ds,
@@ -803,7 +801,7 @@ def extract_rt_struct(
                 "ROI_CONTOUR_COUNT",
                 len(contour_sequence),
                 occurrence_id=occurrence_id,
-                row_key=f"ROIContourSequence[{roi_number}].ContourSequence.length",
+                source_path=f"{contour_path}.ContourSequence",
                 source_value="ContourSequence",
             )
         )
@@ -817,7 +815,7 @@ def extract_rt_struct(
                 "ROI_CONTOUR_POINT_COUNT",
                 point_count,
                 occurrence_id=occurrence_id,
-                row_key=f"ROIContourSequence[{roi_number}].ContourPoints.total",
+                source_path=f"{contour_path}.ContourSequence.NumberOfContourPoints",
                 source_value="NumberOfContourPoints",
             )
         )
@@ -858,20 +856,16 @@ def extract_image_or_setup(
         ],
     )
 
-    for exposure_index, exposure in enumerate(get_value(ds, "ExposureSequence", []) or []):
-        if hasattr(exposure, "KVP"):
-            features.append(
-                feature_row(
-                    ds,
-                    context,
-                    "KVP",
-                    get_value(exposure, "KVP"),
-                    occurrence_id=occurrence_id,
-                    row_key=f"ExposureSequence[{exposure_index}].KVP",
-                    unit_concept_name="KVP",
-                    source_value="KVP",
-                )
-            )
+    for position, exposure in enumerate(get_value(ds, "ExposureSequence", []) or [], 1):
+        add_dataset_attributes(
+            features,
+            ds,
+            context,
+            occurrence_id,
+            [("KVP", "KVP", "KVP")],
+            item=exposure,
+            path=item_path("", "ExposureSequence", position),
+        )
     return features
 
 
@@ -1075,15 +1069,15 @@ def write_outputs(
 
 def concept_domain(concept_name: str) -> str:
     if concept_name in {"RTPLAN", "RTDOSE", "RTSTRUCT", "RTIMAGE", "CT", "MR", "RTRECORD", "REG", "SR", "XA", "OT", "UNKNOWN_MODALITY"}:
-        return "Radiotherapy occurrence"
+        return "RT occurrence"
     if concept_name in {"GY", "CGY", "MM", "CM3", "FRACTION", "DEGREE", "MU", "KVP"}:
         return "Unit"
-    if concept_name.startswith("DVH") or concept_name.startswith("DOSE") or concept_name == "REFERENCED_ROI_NUMBER":
-        return "Radiotherapy dose"
-    if concept_name.startswith("ROI") or concept_name.startswith("STRUCTURE"):
-        return "Radiotherapy structure"
+    if concept_name.startswith("DVH") or concept_name.startswith("DOSE"):
+        return "RT dose"
+    if concept_name.startswith("ROI") or concept_name.startswith("STRUCTURE") or concept_name == "REFERENCED_ROI_NUMBER":
+        return "RT structure"
     if concept_name.startswith("PLAN") or concept_name.startswith("BEAM") or concept_name.startswith("CONTROL_POINT") or concept_name.startswith("FRACTION"):
-        return "Radiotherapy plan"
+        return "RT plan"
     if concept_name in {
         "PRESCRIPTION_DESCRIPTION",
         "NUMBER_OF_FRACTIONS_PLANNED",
@@ -1091,10 +1085,11 @@ def concept_domain(concept_name: str) -> str:
         "NUMBER_OF_BRACHY_APPLICATION_SETUPS",
         "TREATMENT_MACHINE",
         "PRIMARY_DOSIMETER_UNIT",
+        "REFERENCED_BEAM_NUMBER",
     }:
-        return "Radiotherapy plan"
+        return "RT plan"
     if concept_name.startswith("IMAGE") or concept_name in {"PATIENT_POSITION", "GANTRY_ANGLE", "SAD", "SID"}:
-        return "Radiotherapy image"
+        return "RT image"
     return "DICOM metadata"
 
 
@@ -1105,10 +1100,12 @@ def concept_vocabulary_dataframe() -> pd.DataFrame:
             "concept_name": concept_name,
             "domain_id": concept_domain(concept_name),
             "vocabulary_id": "RADIUM",
-            "concept_class_id": "Non-standard extension",
+            "concept_class_id": "Non-std extension",
             "standard_concept": "",
             "concept_code": concept_name,
-            "valid_start_date": "2026-08-12",
+            "valid_start_date": (
+                "2026-12-08" if concept_name == "REFERENCED_BEAM_NUMBER" else "2026-08-12"
+            ),
             "valid_end_date": "2099-12-31",
             "invalid_reason": "",
             "vocabulary_version": VOCABULARY_VERSION,

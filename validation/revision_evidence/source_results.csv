@@ -1,0 +1,5 @@
+source,objects,expected,matched,matched_non_empty,matched_empty,actual,unexpected,missing_or_incorrect,completeness
+RADIUM synthetic,9,131,131,131,0,131,0,0,1.0
+dicompyler-core,4,278,278,277,1,278,0,0,1.0
+dosemetrics-data,114,3677,3677,3061,616,3677,0,0,1.0
+pydicom,3,93,93,91,2,93,0,0,1.0
